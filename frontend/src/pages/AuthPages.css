@@ -1,0 +1,240 @@
+.auth-page,
+.profile-page {
+  min-height: calc(100vh - 74px);
+  padding: clamp(2rem, 6vw, 4.5rem) 1rem;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(108, 132, 239, .13), transparent 35%),
+    #f5f7fb;
+}
+
+.auth-card,
+.profile-card {
+  width: min(100%, 480px);
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  background: #fff;
+  border: 1px solid #e2e7f0;
+  border-radius: 1.25rem;
+  box-shadow: 0 18px 48px rgba(30, 45, 93, .1);
+}
+
+.auth-brand {
+  display: inline-block;
+  margin-bottom: 2rem;
+  color: #4262e9;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-eyebrow,
+.profile-eyebrow {
+  margin: 0 0 .4rem;
+  color: #4262e9;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+}
+
+.auth-card h1,
+.profile-card h1 {
+  margin: 0;
+  color: #17213a;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(2rem, 6vw, 2.6rem);
+  letter-spacing: -.02em;
+  line-height: 1.15;
+}
+
+.auth-description {
+  margin: .75rem 0 1.7rem;
+  color: #65708b;
+  font-size: .93rem;
+  line-height: 1.55;
+}
+
+.auth-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.auth-field {
+  display: grid;
+  gap: .4rem;
+}
+
+.auth-field label {
+  color: #34405c;
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.auth-field input {
+  width: 100%;
+  min-height: 2.9rem;
+  padding: .7rem .8rem;
+  color: #17213a;
+  background: #fbfcfe;
+  border: 1px solid #dfe4ee;
+  border-radius: .6rem;
+  font: inherit;
+  font-size: .92rem;
+}
+
+.auth-field input:focus {
+  outline: 3px solid rgba(66, 98, 233, .18);
+  border-color: #4262e9;
+}
+
+.auth-field input[aria-invalid='true'] {
+  border-color: #c0394a;
+}
+
+.auth-field__error,
+.auth-form__error {
+  margin: 0;
+  color: #b23442;
+  font-size: .77rem;
+}
+
+.auth-form__error {
+  padding: .75rem .85rem;
+  background: #fcecef;
+  border-radius: .55rem;
+  line-height: 1.45;
+}
+
+.auth-submit,
+.profile-action {
+  min-height: 2.9rem;
+  padding: .75rem 1rem;
+  color: #fff;
+  background: #4262e9;
+  border: 0;
+  border-radius: .6rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s, transform .2s;
+}
+
+.auth-submit:hover,
+.auth-submit:focus-visible,
+.profile-action:hover,
+.profile-action:focus-visible {
+  background: #304ac4;
+  transform: translateY(-1px);
+}
+
+.auth-submit:disabled {
+  opacity: .7;
+  cursor: wait;
+}
+
+.auth-switch {
+  margin: 1.4rem 0 0;
+  color: #65708b;
+  font-size: .85rem;
+  text-align: center;
+}
+
+.auth-switch a,
+.profile-back-link {
+  color: #4262e9;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-switch a:hover,
+.profile-back-link:hover {
+  text-decoration: underline;
+}
+
+.profile-card {
+  width: min(100%, 620px);
+}
+
+.profile-card__intro {
+  margin-bottom: 1.5rem;
+}
+
+.profile-details {
+  display: grid;
+  gap: .75rem;
+  margin: 0 0 1.5rem;
+}
+
+.profile-details > div {
+  padding: 1rem;
+  background: #f7f8fc;
+  border-radius: .7rem;
+}
+
+.profile-details dt {
+  margin-bottom: .3rem;
+  color: #65708b;
+  font-size: .75rem;
+}
+
+.profile-details dd {
+  margin: 0;
+  color: #17213a;
+  font-size: .98rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.profile-action--secondary {
+  color: #4262e9;
+  background: #edf1ff;
+}
+
+.profile-action--secondary:hover,
+.profile-action--secondary:focus-visible {
+  background: #dce4ff;
+}
+
+.profile-action--danger {
+  color: #a33b48;
+  background: #fcecef;
+}
+
+.profile-action--danger:hover,
+.profile-action--danger:focus-visible {
+  color: #fff;
+  background: #b23442;
+}
+
+.profile-edit-form {
+  margin-bottom: 1.25rem;
+}
+
+.profile-back-link {
+  display: inline-block;
+  margin-top: 1.5rem;
+  font-size: .85rem;
+}
+
+.auth-storage-warning {
+  width: min(calc(100% - 2rem), 1120px);
+  margin: 1rem auto 0;
+  padding: .8rem 1rem;
+  color: #854d0e;
+  background: #fff7e6;
+  border: 1px solid #f3d9a8;
+  border-radius: .6rem;
+  font-size: .85rem;
+}
+
+@media (max-width: 520px) {
+  .profile-actions {
+    display: grid;
+  }
+}

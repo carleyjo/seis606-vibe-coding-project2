@@ -2,7 +2,7 @@
 
 # TravelBuddy
 
-A budget-aware travel attraction planner that helps travelers discover affordable attractions based on their destination, travel dates, group size, and transportation options.
+A budget-aware travel attraction planner that helps travelers discover affordable attractions based on their destination, travel dates, group size, and transportation options. TravelBuddy also provides optional user accounts for managing a basic profile; attraction search remains available to guests.
 
 ## Overview
 
@@ -14,6 +14,8 @@ TravelBuddy is a web application that simplifies trip planning by helping users 
 - Include transportation information when traveling without a car
 
 Rather than searching multiple websites for pricing, hours, and transportation details, travelers can enter their trip information and receive filtered attraction recommendations in one place.
+
+Users may register and log in to access a protected profile page. The current frontend uses mock authentication and browser local storage; it is not connected to a production authentication service or backend account API.
 
 ## Features
 
@@ -68,6 +70,10 @@ When travelers do not have a car, attraction results include available:
 
 If transportation information is unavailable, the application clearly identifies the missing data.
 
+### User Accounts
+
+Users may create an account with their full name, email, and password, log in, log out, and edit their profile. Authentication state is persisted in browser local storage so the mock session survives page refreshes. The profile page is protected by frontend route checks; this mock authentication is not server-side authorization.
+
 ---
 
 ## User Inputs
@@ -83,6 +89,9 @@ TravelBuddy collects the following information:
 | Children | Number of child travelers |
 | Car Availability | Indicates whether the traveler has access to a vehicle |
 | Budget | Total attraction budget for the group |
+| Full Name | Name supplied when registering; editable in the profile |
+| Email | Account email used to register and log in |
+| Password | Password supplied at registration and login; stored as a salted hash by the mock frontend service |
 
 ---
 
@@ -95,6 +104,11 @@ TravelBuddy collects the following information:
 - Attractions must fit within the specified budget.
 - Missing pricing or transportation information must be labeled instead of assumed.
 - Attraction details are never generated or invented.
+- Account creation is optional; guests may continue to search for attractions and manage the current trip plan without logging in.
+- Registration requires a full name, valid email address, password, and matching password confirmation.
+- Login requires a valid email address and password; invalid credentials produce an error message.
+- Only an authenticated user may access the profile route. Logging out clears the current session but does not delete the registered account.
+- The mock frontend persists account records and session state in browser local storage. This is for demonstration only and does not provide production-grade authentication or server-side authorization.
 
 ---
 
@@ -145,6 +159,10 @@ The system must:
 - Prevent duplicate selections
 - Prevent plans from exceeding the budget
 
+### Account Requirements
+
+The frontend must allow users to register, log in, log out, and edit their full name. It must validate account form input, confirm that registration passwords match, display actionable validation and authentication errors, persist the mock session across page refreshes, and protect the profile page from unauthenticated access. Guest attraction search must remain available.
+
 ---
 
 ## Project Structure
@@ -153,10 +171,14 @@ The system must:
 travelbuddy/
 │
 ├── frontend/
-│   ├── components/
-│   ├── pages/
-│   ├── services/
-│   └── assets/
+│   └── src/
+│       ├── components/
+│       │   └── auth/
+│       ├── context/
+│       ├── pages/
+│       ├── services/
+│       ├── types/
+│       └── assets/
 │
 ├── backend/
 │   ├── routes/
@@ -185,8 +207,10 @@ Responsible for:
 
 - User interface design
 - Form validation
-- Navigation
+- Navigation and React Router routes
 - Displaying API responses and errors
+- Registration, login, logout, and profile editing
+- Authentication context, protected frontend routes, and mock session persistence
 
 ### Niamh O'Neill
 **Backend Developer**
@@ -247,6 +271,9 @@ The project is successful when:
 - Public transportation information is displayed when available.
 - Users can build attraction plans without exceeding their budget.
 - The application works on desktop and mobile devices.
+- Users can register with validated account details, log in and log out, and edit their profile.
+- Unauthenticated users are redirected from the profile page while guest attraction search remains available.
+- A mock authenticated session persists across page refreshes and is cleared by logout.
 
 ---
 

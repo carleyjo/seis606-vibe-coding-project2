@@ -131,6 +131,42 @@ label.
    the traveler has no car, **Then** the application clearly labels the information
    as unavailable and does not invent a route, schedule, or fare.
 
+### User Story 5 - Manage a user account (Priority: P2)
+
+As a traveler, I want to register, log in, and manage a basic profile so that I can
+access account features across page refreshes.
+
+**Why this priority**: Account management provides a profile and an authenticated
+area without making an account a prerequisite for the core attraction search.
+
+**Independent Test**: Register with valid details, verify password confirmation,
+log in and out, refresh while logged in, and attempt to access the protected profile
+while logged out.
+
+**Acceptance Scenarios**:
+
+1. **Given** valid full name, email, password, and matching password confirmation,
+   **When** a visitor registers, **Then** an account is created and the visitor is
+   signed in.
+2. **Given** a blank or invalid field, a password shorter than the minimum, or
+   mismatched passwords, **When** a visitor submits registration, **Then** the
+   application displays validation errors and does not create an account.
+3. **Given** a registered account and correct credentials, **When** the user logs
+   in, **Then** the application establishes a session and displays authenticated
+   navigation.
+4. **Given** incorrect login credentials, **When** the user submits the login form,
+   **Then** the application displays an error without signing the user in.
+5. **Given** an authenticated user, **When** the user refreshes the page, **Then**
+   the mock frontend restores the session.
+6. **Given** an authenticated user, **When** the user logs out, **Then** the session
+   is cleared and authenticated navigation is hidden.
+7. **Given** an unauthenticated visitor, **When** they access the profile route,
+   **Then** the application redirects them to Login.
+8. **Given** any visitor, **When** they use attraction search, **Then** the
+   application continues to allow guest access without registration.
+9. **Given** an authenticated user, **When** they update their profile name,
+   **Then** the profile and persisted account record show the updated full name.
+
 
 
 ### Edge Cases
@@ -208,7 +244,16 @@ label.
   show all selected attractions, prevent known costs from exceeding the budget, and
   clearly label the total and remaining budget as unknown when an unknown-cost
   selection prevents a definitive calculation.
-- **FR-017**: The standalone first release MUST allow users to search and manage selections without creating an account or signing in. Any future server endpoint MUST require authentication.
+- **FR-017**: The standalone first release MUST allow users to search attractions and manage the current trip selections without creating an account or signing in. Any future server endpoint that accesses protected account or user-specific data MUST require server-side authentication and authorization.
+- **FR-018**: The frontend MUST provide user registration using full name, email, password, and password confirmation, with required-field, email-format, password-length, and password-match validation.
+- **FR-019**: The frontend MUST provide login using email and password, validate required fields, and display an error when credentials are invalid.
+- **FR-020**: The frontend MUST provide logout that clears the active session while retaining the registered account record.
+- **FR-021**: The frontend MUST provide a profile page displaying the authenticated user's full name, email, and saved trip count, with an option to edit the full name.
+- **FR-022**: The frontend MUST restrict the profile route to authenticated users and redirect unauthenticated users to Login. The home and attraction search routes MUST remain available to guests.
+- **FR-023**: The frontend MUST persist the mock authenticated session across page refreshes and restore the current user when the application starts.
+- **FR-024**: The frontend MUST show Profile and Logout navigation when a user is authenticated, and Login and Register navigation when no user is authenticated.
+- **FR-025**: The mock authentication service MUST store account records and session state in browser local storage. Passwords MUST NOT be stored as plaintext; the mock service stores a salted password hash. This client-side storage is for demonstration only and MUST NOT be treated as production authentication or server-side authorization.
+- **FR-026**: The frontend MUST allow a user to edit their full name and update the displayed and persisted profile information.
 
 ### Key Entities
 
@@ -224,6 +269,15 @@ label.
   disclosed to the user.
 - **Source Record**: The origin, retrieval status, and freshness context for
   attraction details shown to the user.
+- **User Account**: A registered user's identity and profile information.
+
+### Account Data Fields
+
+| Field | Type | Description |
+|---|---|---|
+| Full Name | String | User's display name; editable from the profile page. |
+| Email | String | User's unique account email and login identifier. |
+| Password | String (input) | Registration/login secret; the mock frontend stores only a salted hash, not the plaintext password. |
 
 ## Success Criteria *(mandatory)*
 
@@ -245,10 +299,24 @@ label.
   guidance or an explicit unavailable-data label.
 - **SC-007**: The primary search and selection flows are usable on both desktop and
   mobile browsers without loss of required information or controls.
+- **SC-008**: All invalid registration submissions tested for required fields,
+  email format, password length, and password mismatch are rejected with visible
+  field-level errors.
+- **SC-009**: Registered users can log in, log out, and retain an active mock session
+  across a page refresh; logout clears the active session.
+- **SC-010**: 100% of unauthenticated attempts to open the profile route are
+  redirected to Login, while guest access to home and attraction search remains
+  available.
+- **SC-011**: Authenticated users can view their full name, email, and saved trip
+  count and can update their full name in the profile.
 
 ## Assumptions
 
-- Users have internet access; the standalone first release does not require an account.
+- Users have internet access; an account is optional for attraction search and
+  trip selection.
+- Account registration, login, and session persistence are currently mock frontend
+  features using browser local storage. They do not authenticate users with a
+  backend or secure account data against browser access.
 - The total budget applies to attraction admission for the full traveler group, not
   flights, lodging, meals, or local transportation costs
 - A selected date range includes every calendar date from the start date through the
@@ -272,7 +340,7 @@ label.
 | Risk | Likelihood (high/medium/low) | Impact (high/medium/low) | Mitigation | Owner | Status |
 |---|---|---|---|---|---|
 | Data category (Wikivoyage data) | Low | Low | If the data is inaccurate or outdated, find a new source. Add a disclaimer that attraction costs and operating hours may change before the user's visit. | Niamh | Wikivoyage is currently accessible |
-| Data category (user-entered data) | Low (only dates, budget, etc.; no personal information) | Low | Test that dates, budgets, and other inputs are handled correctly and are not stored after the user leaves.|Niamh and Carley | Not active yet |
+| Data category (user-entered data) | Low (trip inputs and account details) | Medium | Handle trip inputs and account details carefully; account details are stored locally only for the mock frontend, passwords are hashed, and the feature must not be presented as production-secure. |Niamh and Carley | Active |
 | Decisions (the app recommends activities) | Medium | Medium | Add a disclaimer that the app provides suggestions and the final decision to visit is up to the user. | Carley | Not active yet |
 | Failure (the app is unavailable) | Medium | High | Display a message such as “The app is down. Come back later!” and notify the project team through student email (onei7114@stthomas.edu and saeg2148@stthomas.edu). |Niamh and Carley | Not active yet |
 | Agents (spending access) | Low | Low | Agents must not spend money for this app or have access to any bank account or credit card. |Niamh and Carley | Active |
