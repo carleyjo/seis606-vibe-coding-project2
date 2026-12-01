@@ -38,6 +38,20 @@ test("extracts bold bullet attractions from a Wikivoyage See section", () => {
   assert.deepEqual(attractions.map(item => item.title), ["Buckingham Palace", "Tower Bridge"]);
 });
 
+test("extracts bold bullets without spaces and resolves external-link names", () => {
+  const attractions = parseSeeSection(`'''Rome'''
+==See==
+===Rome for kids===
+*'''[https://www.mdbr.it/en Children's Museum]'''. Via Flaminia 82.
+*'''Bioparco'''. The renamed Rome Zoo.
+*'''[http://timeelevator.it/ The Time Elevator]{{Dead link|date=January 2025 |bot=InternetArchiveBot }}'''. Via dei Santi Apostoli.
+==Do==
+`, "Rome");
+  assert.deepEqual(attractions.map(item => item.title), ["Children's Museum", "Bioparco", "The Time Elevator"]);
+  assert.equal(attractions[0].extract, "Via Flaminia 82.");
+  assert.equal(attractions[0].fullurl, "https://en.wikivoyage.org/wiki/Rome");
+});
+
 test("extracts published price and hours from an attraction detail listing", () => {
   const detail = parseAttractionDetail(`==See==
 * {{see
@@ -53,6 +67,22 @@ test("extracts published price and hours from an attraction detail listing", () 
   assert.equal(detail.pricing.adultPrice, 25);
   assert.deepEqual(detail.pricing.ageBands, [{ minAge: 12, maxAge: 24, price: 12 }]);
   assert.equal(detail.opening.hours, "09:30-23:45");
+});
+
+test("cleans comments and station templates from Wikivoyage details", () => {
+  const detail = parseAttractionDetail(`==See==
+* {{see
+| name=Eiffel Tower
+| directions={{station|Bir-Hakeim|6}} or {{station|École Militaire|8}}
+| content=A Paris landmark.<!-- hidden editorial note -->
+}}
+`, {
+    title: "Eiffel Tower",
+    fullurl: "https://en.wikivoyage.org/wiki/Paris#Eiffel_Tower"
+  });
+
+  assert.equal(detail.description, "A Paris landmark.");
+  assert.equal(detail.transportation.details, "Bir-Hakeim (line 6) or École Militaire (line 8)");
 });
 
 test("canonicalizes equivalent searches", () => {

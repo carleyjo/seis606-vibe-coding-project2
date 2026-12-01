@@ -15,16 +15,16 @@ export function createSqlAttractionsClient() {
         const sql = await response.text();
         const database = new SQL.Database();
         database.run(sql);
-        return database;
+        return { database, tableName: getAttractionsTableName(database) };
       })();
     }
     return databasePromise;
   }
 
   async function getSeeAttractions(city, search) {
-    const database = await getDatabase();
+    const { database, tableName } = await getDatabase();
     const statement = database.prepare(
-      "SELECT * FROM bangkok_attractions WHERE lower(city) = lower(?)"
+      `SELECT * FROM "${tableName}" WHERE lower(trim(city)) = lower(trim(?))`
     );
     statement.bind([city]);
     const attractions = [];
@@ -36,9 +36,9 @@ export function createSqlAttractionsClient() {
         : [{ minAge: 0, maxAge: childAgeLimit, price: Number(row.child_price_usd) }];
       const openDates = getOpenDates(row, search?.startDate, search?.endDate);
       attractions.push({
-        pageid: `bangkok-${row.id}`,
+        pageid: `local-${row.id}`,
         title: row.attraction,
-        extract: null,
+        extract: row.description,
         fullurl: null,
         pricing: row.cost_usd == null
           ? { status: "unknown" }
@@ -61,6 +61,17 @@ export function createSqlAttractionsClient() {
   }
 
   return { getSeeAttractions };
+}
+
+function getAttractionsTableName(database) {
+  const tables = database.exec(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('attractions', 'bangkok_attractions') ORDER BY CASE name WHEN 'attractions' THEN 0 ELSE 1 END LIMIT 1"
+  );
+  const tableName = tables[0]?.values[0]?.[0];
+  if (!tableName) {
+    throw new Error("The local SQL file does not contain a supported attractions table.");
+  }
+  return tableName;
 }
 
 function getOpenDates(row, startDate, endDate) {

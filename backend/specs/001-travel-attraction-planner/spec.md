@@ -20,10 +20,13 @@ Updated: 2026-11-22
 
 ### Session 2026-11-22
 
-- Q: May travelers save trips after the standalone release? → A: Optional username-and-password accounts may be used; guest use remains available.
-- Q: What account fields are required? → A: A username and password only.
-- Q: Where are accounts and saved trips stored in the standalone implementation? → A: In browser local storage on the current device, with trips isolated by username.
+- Q: May travelers save trips after the standalone release? → A: Optional accounts may be used; guest use remains available.
 - Q: What should a city search link display after results or no-results? → A: A "Learn more about your city here:" link to the searched city's Wikivoyage page.
+
+### Session 2026-11-30
+
+- Q: What sign-in credentials should accounts use? → A: Email address and password.
+- Q: How should account data be stored? → A: Keep it server-side outside the repository; encrypt email addresses at rest, store passwords only as salted scrypt hashes, and use secure session cookies.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -143,20 +146,20 @@ label.
 
 ### User Story 5 - Save trips with an optional account (Priority: P2)
 
-As a returning traveler, I want to log in with a username and password and save named
+As a returning traveler, I want to log in with an email address and password and save named
 trip plans so that I can view and reload them later.
 
 **Why this priority**: Saving trips makes the application useful beyond a one-time
 search while preserving guest access.
 
-**Independent Test**: Create an account using only a username and password, add an
+**Independent Test**: Create an account using an email address and password, add an
 attraction, save a named trip, log out, log in, and verify that only that account's
 saved trips are available.
 
 **Acceptance Scenarios**:
 
-1. **Given** a traveler creates an account or logs in, **When** valid username and
-   password values are submitted, **Then** the application provides access to that
+1. **Given** a traveler creates an account or logs in, **When** a valid email address
+   and password are submitted, **Then** the application provides access to that
    account's saved trips.
 2. **Given** a signed-in traveler has selected attractions, **When** they enter a trip
    name and choose save, **Then** the named trip is available in their saved-trip list.
@@ -247,10 +250,12 @@ saved trips are available.
   selection prevents a definitive calculation.
 - **FR-017**: The standalone first release MUST allow users to search and manage
   selections without creating an account or signing in.
-- **FR-018**: An optional account MUST require only a username and password; the
-  application MUST NOT require email, phone number, or other personal contact fields.
-- **FR-019**: A browser-local account implementation MUST isolate saved trips by
-  username and MUST NOT store account passwords in plaintext.
+- **FR-018**: An optional account MUST use an email address and password; guest use
+  MUST remain available. Registration passwords MUST be at least six characters.
+- **FR-019**: Account data MUST be stored server-side outside the repository. Email
+  addresses MUST be encrypted at rest and indexed with a keyed digest; passwords MUST
+  be stored only as salted scrypt hashes. Session cookies MUST be HttpOnly and
+  SameSite=Lax, and MUST be Secure in production.
 - **FR-020**: A signed-in user MUST be able to save a named trip, view saved trips,
   load a saved trip, and delete a saved trip.
 - **FR-021**: Every city search MUST update a shareable `city` query parameter and
@@ -273,9 +278,9 @@ saved trips are available.
   disclosed to the user.
 - **Source Record**: The origin, retrieval status, and freshness context for
   attraction details shown to the user.
-- **User Account**: A browser-local username and hashed password used to isolate saved
-  trips.
-- **Saved Trip**: A named collection of attraction selections stored for a username.
+- **User Account**: A server-side account with a protected email address and salted
+  password hash, identified by an opaque account ID.
+- **Saved Trip**: A named collection of attraction selections stored for an account.
 
 ## Success Criteria *(mandatory)*
 

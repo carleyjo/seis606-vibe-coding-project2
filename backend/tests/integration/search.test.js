@@ -1,6 +1,93 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createTravelApp } from "../../src/app/bootstrap.js";
 import { searchRecommendations } from "../../src/domain/recommendations.js";
+
+const romeSearch = {
+  city: "Rome",
+  startDate: "2026-12-01",
+  endDate: "2026-12-01",
+  adultCount: 1,
+  childAges: [],
+  hasCar: true,
+  budget: 50
+};
+
+test("uses SQL attractions before Wikivoyage when the city exists locally", async () => {
+  const calls = [];
+  const app = createTravelApp({
+    tripStore: {},
+    sqlClient: {
+      getSeeAttractions: async () => {
+        calls.push("sql");
+        return {
+          attractions: [{
+            pageid: "local-1",
+            title: "Local museum",
+            sqlData: {},
+            pricing: { free: true },
+            opening: { openDates: ["2026-12-01"] }
+          }]
+        };
+      }
+    },
+    client: {
+      getSeeAttractions: async () => {
+        calls.push("wiki");
+        return { attractions: [{ title: "Wiki museum" }] };
+      }
+    }
+  });
+
+  const result = await app.search(romeSearch);
+
+  assert.deepEqual(calls, ["sql"]);
+  assert.deepEqual(result.results.map(attraction => attraction.name), ["Local museum"]);
+});
+
+test("falls back to Wikivoyage when SQL has no matching city", async () => {
+  const calls = [];
+  const app = createTravelApp({
+    tripStore: {},
+    sqlClient: {
+      getSeeAttractions: async () => {
+        calls.push("sql");
+        return { attractions: [] };
+      }
+    },
+    client: {
+      getSeeAttractions: async () => {
+        calls.push("wiki");
+        return {
+          attractions: [{
+            title: "Wiki museum",
+            fullurl: "https://en.wikivoyage.org/wiki/Rome",
+            pricing: { free: true },
+            opening: { openDates: ["2026-12-01"] }
+          }]
+        };
+      }
+    }
+  });
+
+  const result = await app.search(romeSearch);
+
+  assert.deepEqual(calls, ["sql", "wiki"]);
+  assert.deepEqual(result.results.map(attraction => attraction.name), ["Wiki museum"]);
+});
+
+test("returns an empty result when neither SQL nor Wikivoyage has the city", async () => {
+  const app = createTravelApp({
+    tripStore: {},
+    sqlClient: { getSeeAttractions: async () => ({ attractions: [] }) },
+    client: { getSeeAttractions: async () => ({ attractions: [] }) }
+  });
+
+  const result = await app.search(romeSearch);
+
+  assert.equal(result.noResults, true);
+  assert.deepEqual(result.results, []);
+});
 
 test("returns open attractions within budget and unknown costs", async () => {
   const client = {

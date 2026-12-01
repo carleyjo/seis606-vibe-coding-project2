@@ -1,52 +1,32 @@
 import { createTravelApp } from "./bootstrap.js";
-import { createLocalAuthStore } from "../storage/local-auth-store.js";
+import { getCurrentUser, login, logout, register } from "../api/auth-client.js";
 import { createLocalTripStore } from "../storage/local-trip-store.js";
 
-const demoAttractions = [
-  {
-    pageid: "demo-museum",
-    title: "City Museum",
-    extract: "A sample museum for testing group pricing.",
-    fullurl: "https://en.wikivoyage.org/",
-    opening: { openDates: ["2026-12-01"] },
-    pricing: { adultPrice: 18, ageBands: [{ minAge: 0, maxAge: 12, price: 8 }, { minAge: 13, maxAge: 17, price: 12 }] }
-  },
-  {
-    pageid: "demo-park",
-    title: "Riverside Park",
-    extract: "A free sample attraction.",
-    fullurl: "https://en.wikivoyage.org/",
-    opening: { openDates: ["2026-12-01"] },
-    pricing: { free: true }
-  },
-  {
-    pageid: "demo-unknown",
-    title: "Historic Market",
-    extract: "A sample attraction with unknown admission cost.",
-    fullurl: "https://en.wikivoyage.org/",
-    opening: { openDates: ["2026-12-01"] },
-    pricing: { status: "unknown" }
-  }
-];
-
-const demoClient = {
-  searchCity: async () => ({ query: { search: demoAttractions.map(item => ({ title: item.title })) } }),
-  getPages: async () => ({ query: { pages: demoAttractions } })
-};
-
 const app = createTravelApp();
-const authStore = createLocalAuthStore();
 let selectionState = null;
 let currentResults = [];
 let currentUser = null;
+let currentUserId = null;
 let tripStore = app.tripStore;
 
 const form = document.querySelector("#search-form");
+const searchButton = form.querySelector('button[type="submit"]');
 const results = document.querySelector("#results");
 const message = document.querySelector("#message");
 const selected = document.querySelector("#selected");
+const selectionEmpty = document.querySelector("#selection-empty");
+const selectionCount = document.querySelector("#selection-count");
 const budgetSummary = document.querySelector("#budget-summary");
-const demoButton = document.querySelector("#demo-button");
+const budgetTotal = document.querySelector("#budget-total");
+const budgetSpent = document.querySelector("#budget-spent");
+const budgetRemaining = document.querySelector("#budget-remaining");
+const resultCount = document.querySelector("#result-count");
+const errorOverlay = document.querySelector("#error-overlay");
+const errorOverlayMessage = document.querySelector("#error-overlay-message");
+const errorOverlayCloseButton = document.querySelector("#error-overlay-close");
+const accountDialog = document.querySelector("#account-dialog");
+const accountDialogOpenButton = document.querySelector("#account-dialog-open");
+const accountDialogCloseButton = document.querySelector("#account-dialog-close");
 const accountForm = document.querySelector("#account-form");
 const accountStatus = document.querySelector("#account-status");
 const registerButton = document.querySelector("#register-button");
@@ -73,6 +53,12 @@ function getInput() {
 function showMessage(text, type = "") {
   message.textContent = text;
   message.className = type;
+  if (type === "error") showErrorOverlay(text);
+}
+
+function showErrorOverlay(text) {
+  errorOverlayMessage.textContent = text;
+  if (!errorOverlay.open) errorOverlay.showModal();
 }
 
 function showNoResultsMessage(city) {
@@ -84,7 +70,14 @@ function showNoResultsMessage(city) {
   link.textContent = city.trim();
   message.append(link);
   message.className = "error";
+  showErrorOverlay(message.textContent);
 }
+
+errorOverlayCloseButton.addEventListener("click", () => errorOverlay.close());
+
+errorOverlay.addEventListener("click", event => {
+  if (event.target === errorOverlay) errorOverlay.close();
+});
 
 function getCityWikiVoyageUrl(city) {
   return `https://en.wikivoyage.org/wiki/${encodeURIComponent(city.trim().replace(/\s+/g, "_"))}`;
@@ -112,13 +105,25 @@ function updateCityQuery(city) {
 }
 
 function renderSelection() {
-  selected.innerHTML = "";
-  if (!selectionState || selectionState.selections.length === 0) {
-    selected.textContent = "No attractions selected.";
-    budgetSummary.textContent = "";
+  selected.replaceChildren();
+  const selections = selectionState?.selections ?? [];
+  const budget = selectionState?.budget ?? Number(document.querySelector("#budget").value);
+  const hasUnknownCost = selectionState?.aggregateStatus === "unknown";
+  selectionEmpty.hidden = selections.length > 0;
+  selected.hidden = selections.length === 0;
+  selectionCount.textContent = String(selections.length);
+  budgetTotal.textContent = `$${budget.toFixed(2)}`;
+  budgetSpent.textContent = hasUnknownCost
+    ? "Unknown"
+    : `$${(selectionState?.knownTotal ?? 0).toFixed(2)}`;
+  budgetRemaining.textContent = hasUnknownCost
+    ? "Unknown"
+    : `$${(selectionState?.remainingBudget ?? budget).toFixed(2)}`;
+  if (selections.length === 0) {
+    budgetSummary.textContent = `Total spending: $0.00 | Remaining budget: $${budget.toFixed(2)}`;
     return;
   }
-  selectionState.selections.forEach(attraction => {
+  selections.forEach(attraction => {
     const item = document.createElement("li");
     item.textContent = attraction.name;
     const remove = document.createElement("button");
@@ -132,9 +137,9 @@ function renderSelection() {
     item.append(remove);
     selected.append(item);
   });
-  budgetSummary.textContent = selectionState.aggregateStatus === "unknown"
-    ? "Selected total: unknown (an attraction has an unknown cost)."
-    : `Selected total: $${selectionState.knownTotal.toFixed(2)} | Remaining: $${selectionState.remainingBudget.toFixed(2)}`;
+  budgetSummary.textContent = hasUnknownCost
+    ? "Total spending: unknown (an attraction has an unknown cost)."
+    : `Total spending: $${selectionState.knownTotal.toFixed(2)} | Remaining budget: $${selectionState.remainingBudget.toFixed(2)}`;
 }
 
 function renderSavedTrips() {
@@ -175,10 +180,15 @@ function renderSavedTrips() {
 
 function updateAccountUi() {
   const loggedIn = Boolean(currentUser);
+  accountDialogOpenButton.textContent = loggedIn ? "Account" : "Log in / Register";
+  accountDialogOpenButton.setAttribute(
+    "aria-label",
+    loggedIn ? `Account for ${currentUser}` : "Log in or register"
+  );
   accountStatus.textContent = loggedIn
     ? `Logged in as ${currentUser}.`
     : "Log in or create an account to save your trips.";
-  document.querySelector("#username").disabled = loggedIn;
+  document.querySelector("#email").disabled = loggedIn;
   document.querySelector("#password").disabled = loggedIn;
   if (loggedIn) document.querySelector("#password").value = "";
   accountForm.querySelector('button[type="submit"]').hidden = loggedIn;
@@ -188,23 +198,37 @@ function updateAccountUi() {
   renderSavedTrips();
 }
 
+accountDialogOpenButton.addEventListener("click", () => {
+  accountDialog.showModal();
+  if (!currentUser) document.querySelector("#email").focus();
+});
+
+accountDialogCloseButton.addEventListener("click", () => accountDialog.close());
+
+accountDialog.addEventListener("click", event => {
+  if (event.target === accountDialog) accountDialog.close();
+});
+
 function showAccountMessage(text, type = "") {
   accountStatus.textContent = text;
   accountStatus.className = type;
+  if (type === "error") showErrorOverlay(text);
 }
 
-async function setLoggedInUser(username) {
-  currentUser = username;
-  document.querySelector("#username").value = username;
+async function setLoggedInUser(account) {
+  currentUser = account.email;
+  currentUserId = account.id;
+  document.querySelector("#email").value = account.email;
   document.querySelector("#password").value = "";
-  tripStore = createLocalTripStore(localStorage, username);
+  tripStore = createLocalTripStore(localStorage, currentUserId);
   selectionState = tripStore.load();
   updateAccountUi();
-  if (selectionState) renderSelection();
+  renderSelection();
 }
 
 function renderResults() {
   results.innerHTML = "";
+  resultCount.textContent = `${currentResults.length} available`;
   currentResults.forEach(attraction => {
     const card = document.createElement("article");
     card.className = "card";
@@ -215,50 +239,31 @@ function renderResults() {
     const heading = document.createElement("h3");
     heading.textContent = attraction.name;
     const description = document.createElement("p");
+    description.className = "card-description";
     description.textContent = attraction.description || "No description available.";
-    const cost = document.createElement("p");
-    cost.innerHTML = "<strong>Group cost:</strong> ";
-    cost.append(price);
+    const cost = createLabeledText("Group cost", price, "card-price");
+    card.append(heading, description, cost);
     if (attraction.sqlData?.datesClosed) {
-      const closedDates = document.createElement("p");
-      closedDates.innerHTML = `<strong>Closed dates:</strong> ${attraction.sqlData.datesClosed}`;
-      card.append(closedDates);
+      card.append(createLabeledText("Closed dates", attraction.sqlData.datesClosed, "card-detail"));
     }
     if (attraction.sqlData?.daysOfWeekClosed) {
-      const closedDays = document.createElement("p");
-      closedDays.innerHTML = `<strong>Closed days:</strong> ${attraction.sqlData.daysOfWeekClosed}`;
-      card.append(closedDays);
+      card.append(createLabeledText("Closed days", attraction.sqlData.daysOfWeekClosed, "card-detail"));
     }
     const childAges = getInput().childAges;
     if (attraction.sqlData?.childPriceNote
       && attraction.sqlData.childAgeLimit != null
       && childAges.some(age => age <= attraction.sqlData.childAgeLimit)) {
-      const childNote = document.createElement("p");
-      childNote.innerHTML = `<strong>Child price:</strong> ${attraction.sqlData.childPriceNote}`;
-      card.append(childNote);
+      card.append(createLabeledText("Child price", attraction.sqlData.childPriceNote, "card-detail"));
     }
     if (attraction.transportation?.status === "available" && attraction.transportation.details) {
-      const transport = document.createElement("p");
-      transport.innerHTML = `<strong>Public transport:</strong> ${attraction.transportation.details}`;
-      card.append(transport);
+      card.append(createLabeledText("Public transport", attraction.transportation.details, "card-detail"));
     }
     const disclaimer = document.createElement("p");
     disclaimer.className = "muted";
-    disclaimer.textContent = attraction.pricing.disclaimer || "Source: Wikivoyage";
-    card.append(heading, description, cost, disclaimer);
-    if (attraction.articleUrl) {
-      const link = document.createElement("a");
-      link.href = attraction.articleUrl;
-      link.target = "_blank";
-      link.rel = "noreferrer";
-      link.textContent = "View source";
-      card.append(link);
-    } else {
-      const source = document.createElement("p");
-      source.className = "muted";
-      source.textContent = "Source: Local SQL";
-      card.append(source);
+    if (attraction.pricing.disclaimer) {
+      disclaimer.textContent = attraction.pricing.disclaimer;
     }
+    if (disclaimer.textContent) card.append(disclaimer);
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "Add to trip";
@@ -277,12 +282,25 @@ function renderResults() {
   });
 }
 
-async function runSearch(client = app.client) {
+function createLabeledText(label, value, className = "") {
+  const paragraph = document.createElement("p");
+  paragraph.className = className;
+  const heading = document.createElement("strong");
+  heading.textContent = `${label}:`;
+  paragraph.append(heading, ` ${value}`);
+  return paragraph;
+}
+
+async function runSearch() {
+  const input = getInput();
+  searchButton.disabled = true;
+  results.replaceChildren();
+  document.querySelector("#city-help").textContent = "";
+  showMessage("Searching the database and Wikivoyage…");
   try {
-    const input = getInput();
     updateCityQuery(input.city);
     selectionState = app.createSelectionState(input.budget);
-    const result = await app.search(input, client);
+    const result = await app.search(input);
     currentResults = result.results;
     renderResults();
     renderSelection();
@@ -295,19 +313,23 @@ async function runSearch(client = app.client) {
   } catch (error) {
     currentResults = [];
     renderResults();
+    renderSelection();
     showMessage(error.message, "error");
+  } finally {
+    searchButton.disabled = false;
   }
 }
 
 accountForm.addEventListener("submit", async event => {
   event.preventDefault();
   try {
-    const username = await authStore.login(
-      document.querySelector("#username").value,
+    const account = await login(
+      document.querySelector("#email").value,
       document.querySelector("#password").value
     );
-    await setLoggedInUser(username);
-    showAccountMessage(`Logged in as ${username}.`, "success");
+    await setLoggedInUser(account);
+    showAccountMessage(`Logged in as ${account.email}.`, "success");
+    accountDialog.close();
   } catch (error) {
     showAccountMessage(error.message, "error");
   }
@@ -315,25 +337,31 @@ accountForm.addEventListener("submit", async event => {
 
 registerButton.addEventListener("click", async () => {
   try {
-    const username = await authStore.register(
-      document.querySelector("#username").value,
+    const account = await register(
+      document.querySelector("#email").value,
       document.querySelector("#password").value
     );
-    await setLoggedInUser(username);
-    showAccountMessage(`Account created. Logged in as ${username}.`, "success");
+    await setLoggedInUser(account);
+    showAccountMessage(`Account created. Logged in as ${account.email}.`, "success");
+    accountDialog.close();
   } catch (error) {
     showAccountMessage(error.message, "error");
   }
 });
 
-logoutButton.addEventListener("click", () => {
-  authStore.logout();
-  currentUser = null;
-  tripStore = app.tripStore;
-  selectionState = null;
-  renderSelection();
-  updateAccountUi();
-  showAccountMessage("You have been logged out.", "success");
+logoutButton.addEventListener("click", async () => {
+  try {
+    await logout();
+    currentUser = null;
+    currentUserId = null;
+    tripStore = app.tripStore;
+    selectionState = tripStore.load();
+    renderSelection();
+    updateAccountUi();
+    showAccountMessage("You have been logged out.", "success");
+  } catch (error) {
+    showAccountMessage(error.message, "error");
+  }
 });
 
 saveTripButton.addEventListener("click", () => {
@@ -360,20 +388,12 @@ form.addEventListener("submit", event => {
   runSearch();
 });
 
-demoButton.addEventListener("click", () => {
-  document.querySelector("#start-date").value = "2026-12-01";
-  document.querySelector("#end-date").value = "2026-12-01";
-  runSearch(demoClient);
-});
-
-const savedUser = authStore.currentUser();
-if (savedUser) {
-  setLoggedInUser(savedUser);
-} else {
-  selectionState = tripStore.load();
-  if (selectionState) renderSelection();
-}
+selectionState = tripStore.load();
+renderSelection();
 updateAccountUi();
+getCurrentUser()
+  .then(account => account ? setLoggedInUser(account) : null)
+  .catch(error => showAccountMessage(error.message, "error"));
 
 const queryCity = new URL(globalThis.location.href).searchParams.get("city");
 if (queryCity) {

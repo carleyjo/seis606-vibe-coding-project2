@@ -44,7 +44,21 @@ function getSection(wikitext, sectionName) {
   return rest.slice(0, nextSection ? nextSection.index : rest.length);
 }
 
-function parseSeeSection(wikitext) {
+function cleanWikitext(text = "") {
+  return text
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/\{\{\s*station\s*\|\s*([^|{}]+)\s*\|\s*([^{}]+?)\s*\}\}/gi, "$1 (line $2)")
+    .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, "$2")
+    .replace(/\[\[([^\]]+)\]\]/g, "$1")
+    .replace(/\[https?:\/\/\S+\s+([^\]]+)\]/g, "$1")
+    .replace(/\{\{[^{}]*\}\}/g, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/'''|''/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function parseSeeSection(wikitext, pageTitle = "Wikivoyage") {
   const section = getSection(wikitext, "See");
   const attractions = [];
   const templates = section.matchAll(/\{\{\s*see\b([\s\S]*?)\n\s*\}\}/gi);
@@ -65,7 +79,7 @@ function parseSeeSection(wikitext) {
     attractions.push({
       pageid: fields.wikidata || `${pageTitle}#${name}`,
       title: name,
-      extract: fields.content?.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1").trim() || null,
+      extract: cleanWikitext(fields.content) || null,
       fullurl: articleUrl,
       coordinates: fields.lat && fields.long ? { lat: Number(fields.lat), lon: Number(fields.long) } : null,
       pricing: /\bfree|no charge|gratis\b/.test(price) ? { free: true } : { status: "unknown" },
@@ -74,17 +88,16 @@ function parseSeeSection(wikitext) {
     });
   }
   if (attractions.length === 0) {
-    const cityTitle = wikitext.match(/^#?\s*([^=\n]+?)\s*$/m)?.[1]?.trim() || "Wikivoyage";
     for (const line of section.split("\n")) {
-      const listing = line.match(/^\*\s+(?:'''([^']+)'''|\[\[([^|\]]+)(?:\|([^\]]+))?\]\])\.?\s*(.*)$/);
+      const listing = line.match(/^\*\s*(?:'''(.+?)'''|\[\[([^|\]]+)(?:\|([^\]]+))?\]\])\.?\s*(.*)$/);
       if (!listing) continue;
-      const target = listing[2] || cityTitle;
-      const name = (listing[1] || listing[3] || target).trim();
-      const description = listing[4]
-        .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, "$2")
-        .replace(/\[\[([^\]]+)\]\]/g, "$1")
+      const target = listing[2] || pageTitle;
+      const name = (listing[1] || listing[3] || target)
+        .replace(/\[https?:\/\/\S+\s+([^\]]+)\]/g, "$1")
+        .replace(/\{\{[^{}]*\}\}/g, "")
         .replace(/'''|''/g, "")
         .trim();
+      const description = cleanWikitext(listing[4]);
       attractions.push({
         pageid: `${target}#${name}`,
         title: name,
@@ -102,8 +115,11 @@ function parseSeeSection(wikitext) {
 
 function parseTemplateFields(template) {
   const fields = {};
+  const body = template
+    .replace(/^\{\{\s*see\b/i, "")
+    .replace(/\n\s*\}\}\s*$/, "");
   const fieldPattern = /(?:^|\|)\s*([a-z][\w]*)\s*=\s*([\s\S]*?)(?=\s+\|\s*[a-z][\w]*\s*=|$)/gi;
-  for (const field of template.matchAll(fieldPattern)) fields[field[1].toLowerCase()] = field[2].trim();
+  for (const field of body.matchAll(fieldPattern)) fields[field[1].toLowerCase()] = field[2].trim();
   return fields;
 }
 
@@ -138,9 +154,9 @@ function parseAttractionDetail(wikitext, attraction) {
   return {
     pricing: parsePrice(fields.price),
     opening: fields.hours ? { hours: fields.hours, status: "unknown" } : { status: "unknown" },
-    transportation: fields.directions ? { details: fields.directions } : null,
+    transportation: fields.directions ? { details: cleanWikitext(fields.directions) } : null,
     officialUrl: fields.url || null,
-    description: fields.content || attraction.description
+    description: cleanWikitext(fields.content) || attraction.description
   };
 }
 
@@ -171,7 +187,7 @@ export function createWikivoyageClient({
         page: city.trim(),
         prop: "wikitext"
       });
-      return { attractions: parseSeeSection(response.parse?.wikitext || "") };
+      return { attractions: parseSeeSection(response.parse?.wikitext || "", city.trim()) };
     });
   }
 

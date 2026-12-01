@@ -1,27 +1,52 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createLocalAuthStore } from "../../src/storage/local-auth-store.js";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createServerAuthStore } from "../../src/storage/server-auth-store.js";
 
-function storage() {
-  const data = new Map();
-  return {
-    getItem: key => data.get(key) ?? null,
-    setItem: (key, value) => data.set(key, value),
-    removeItem: key => data.delete(key)
-  };
+async function createTestStore(t) {
+  const dataDirectory = await mkdtemp(join(tmpdir(), "travelbuddy-auth-"));
+  t.after(() => rm(dataDirectory, { recursive: true, force: true }));
+  return { dataDirectory, store: await createServerAuthStore({ dataDirectory }) };
 }
 
-test("registers and logs in a username without storing the password directly", async () => {
-  const auth = createLocalAuthStore(storage());
-  assert.equal(await auth.register("Alex", "secure-pass"), "Alex");
-  assert.equal(auth.currentUser(), "Alex");
-  auth.logout();
-  assert.equal(await auth.login("alex", "secure-pass"), "Alex");
+test("stores encrypted email and salted password hash, and logs in case-insensitively", async t => {
+  const { dataDirectory, store } = await createTestStore(t);
+  const email = "Traveler@example.com";
+  const password = "a-long-secure-password";
+
+  const account = await store.register(email, password);
+  const stored = await readFile(join(dataDirectory, "accounts.json"), "utf8");
+
+  assert.equal(account.email, "traveler@example.com");
+  assert.equal(stored.includes(email), false);
+  assert.equal(stored.includes(password), false);
+  assert.equal((await store.login("TRAVELER@example.com", password)).id, account.id);
+  await assert.rejects(() => store.login(email, "incorrect-password"), /Email or password is incorrect/);
 });
 
-test("rejects duplicate users and incorrect credentials", async () => {
-  const auth = createLocalAuthStore(storage());
-  await auth.register("Alex", "secure-pass");
-  await assert.rejects(() => auth.register("alex", "another-pass"), /already in use/);
-  await assert.rejects(() => auth.login("Alex", "wrong-pass"), /incorrect/);
+test("rejects duplicate email addresses and creates revocable sessions", async t => {
+  const { store } = await createTestStore(t);
+  const account = await store.register("traveler@example.com", "a-long-secure-password");
+
+  await assert.rejects(
+    () => store.register("TRAVELER@example.com", "another-secure-password"),
+    /already exists/
+  );
+  const token = store.createSession(account.id);
+  assert.equal(store.getSession(token).email, account.email);
+  store.deleteSession(token);
+  assert.equal(store.getSession(token), null);
+});
+
+test("persists accounts across store instances", async t => {
+  const { dataDirectory, store } = await createTestStore(t);
+  const account = await store.register("traveler@example.com", "a-long-secure-password");
+  const restartedStore = await createServerAuthStore({ dataDirectory });
+
+  assert.deepEqual(
+    await restartedStore.login("traveler@example.com", "a-long-secure-password"),
+    account
+  );
 });
