@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://en.wikivoyage.org; style-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval';">
+    <title>Travel Buddy</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <button id="account-dialog-open" type="button" class="header-account-button">Log in / Register</button>
+        <p class="eyebrow">Your next adventure</p>
+        <h1>TravelBuddy</h1>
+        <p>Plan memorable days with budget-aware attraction ideas, transportation details, and a simple trip plan.</p>
+      </header>
+
+      <dialog id="account-dialog" class="account-dialog" aria-labelledby="account-heading">
+        <section class="panel account-panel">
+          <div class="account-dialog-heading">
+            <h2 id="account-heading">Your account</h2>
+            <button id="account-dialog-close" type="button" class="secondary">Close</button>
+          </div>
+          <p id="account-status">Log in or create an account to save your trips.</p>
+          <form id="account-form">
+            <div class="grid">
+              <label>Email <input id="email" type="email" autocomplete="email" required></label>
+              <label>Password (6+ characters) <input id="password" type="password" minlength="6" maxlength="1024" autocomplete="current-password" required></label>
+            </div>
+            <div class="actions">
+              <button type="submit">Log in</button>
+              <button id="register-button" type="button" class="secondary">Register</button>
+              <button id="logout-button" type="button" class="secondary" hidden>Log out</button>
+            </div>
+          </form>
+        </section>
+      </dialog>
+
+      <form id="search-form" class="panel search-panel" aria-labelledby="search-heading">
+        <p class="eyebrow">Plan ahead</p>
+        <h2 id="search-heading">Search attractions</h2>
+        <label class="city-field">Destination City <input id="city" required value="London"></label>
+        <div class="grid search-grid">
+          <label>Start Date <input id="start-date" type="date" value="2026-12-01" required></label>
+          <label>End Date <input id="end-date" type="date" value="2026-12-01" required></label>
+          <label>Number of Adults <input id="adults" type="number" min="1" value="1" required></label>
+          <label>Child ages <input id="child-ages" placeholder="e.g. 5, 14"></label>
+          <label>Total Budget <input id="budget" type="number" min="0" step="0.01" value="50" required></label>
+          <label class="checkbox car-field">
+            <span>Car availability</span>
+            <span class="checkbox-choice"><input id="has-car" type="checkbox"> I have a car</span>
+          </label>
+        </div>
+        <div class="actions">
+          <button type="submit">Find attractions</button>
+        </div>
+      </form>
+
+      <div class="results-layout">
+        <section class="panel results-panel" aria-labelledby="results-heading">
+          <div class="results-heading">
+            <div>
+              <p class="eyebrow">Discover</p>
+              <h2 id="results-heading">Attraction results</h2>
+            </div>
+            <span id="result-count" class="availability-badge">0 available</span>
+          </div>
+          <p id="message" class="results-message" role="status"></p>
+          <div id="results" class="cards"></div>
+          <p id="city-help"></p>
+        </section>
+
+        <aside class="trip-sidebar">
+          <section class="panel budget-panel" aria-labelledby="budget-heading">
+            <p class="eyebrow">Trip budget</p>
+            <h2 id="budget-heading">Budget overview</h2>
+            <div class="budget-stats">
+              <div class="budget-stat">
+                <span>Total Budget</span>
+                <strong id="budget-total">$50.00</strong>
+              </div>
+              <div class="budget-stat">
+                <span>Money Spent</span>
+                <strong id="budget-spent">$0.00</strong>
+              </div>
+              <div class="budget-stat budget-stat-remaining">
+                <span>Remaining Budget</span>
+                <strong id="budget-remaining">$50.00</strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel trip-panel" aria-labelledby="trip-heading">
+            <div class="trip-heading">
+              <div>
+                <p class="eyebrow">Your itinerary</p>
+                <h2 id="trip-heading">Selected attractions</h2>
+              </div>
+              <span id="selection-count" class="selection-count">0</span>
+            </div>
+            <p id="selection-empty" class="empty-selection">No attractions selected yet.</p>
+            <ul id="selected" class="selected-list" hidden></ul>
+            <p id="budget-summary" class="budget-summary"></p>
+            <div id="save-trip-controls" hidden>
+              <label>Trip name <input id="trip-name" placeholder="e.g. Paris weekend"></label>
+              <button id="save-trip-button" type="button">Save trip</button>
+            </div>
+            <div id="saved-trips" hidden>
+              <h3>Saved trips</h3>
+              <ul id="saved-trip-list"></ul>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <dialog id="error-overlay" class="error-overlay" role="alertdialog"
+      aria-labelledby="error-overlay-title" aria-describedby="error-overlay-message">
+      <div class="error-overlay-content">
+        <span class="error-overlay-icon" aria-hidden="true">!</span>
+        <div>
+          <h2 id="error-overlay-title">Something went wrong</h2>
+          <p id="error-overlay-message"></p>
+        </div>
+      </div>
+      <button id="error-overlay-close" type="button" autofocus>Dismiss</button>
+    </dialog>
+    <script src="./vendor/sql-wasm.js"></script>
+    <script type="module" src="./src/app/main.js"></script>
+  </body>
+</html>
