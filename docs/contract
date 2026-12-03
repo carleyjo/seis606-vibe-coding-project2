@@ -116,3 +116,4 @@ No account API endpoints are defined in this contract version. Registration, log
 | 1.1 | Nov 16, 2026 | Both | Revised Spec & Contract after feedback. |
 | 1.2 | Nov 18, 2026 | Both | Added CI/CD Features for Week 12 activty. |
 | 1.3 | Nov 29, 2026 | Both | Documented frontend account management, mock authentication, protected profile access, and session persistence. |
+| 1.4 | Dec 2, 2026 | Both | Filled in API conventions and Endpoint sections.|
