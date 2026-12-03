@@ -9,7 +9,9 @@ require an account.
 The client uses public Wikivoyage reads over HTTPS with `origin=*`. It does not contain
 an API key. Requests retain source URLs, use bounded caching, and apply throttling and
 retry behavior. See `../specs/001-travel-attraction-planner/contracts/openapi.yaml`
-for the HTTP contract.
+for the HTTP contract. The local SQL client loads the bundled browser WASM library
+for the standalone UI and the `sql.js` package with the repository database file
+when handling server-side HTTP searches.
 
 ## Local accounts
 

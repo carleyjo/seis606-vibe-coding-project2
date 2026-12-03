@@ -3,20 +3,7 @@ export function createSqlAttractionsClient() {
 
   async function getDatabase() {
     if (!databasePromise) {
-      databasePromise = (async () => {
-        if (typeof window.initSqlJs !== "function") {
-          throw new Error("The browser SQLite library could not be loaded.");
-        }
-        const SQL = await window.initSqlJs({
-          locateFile: file => `./vendor/${file}`
-        });
-        const response = await fetch("./database.sql");
-        if (!response.ok) throw new Error(`Local SQL file could not be loaded: ${response.status}`);
-        const sql = await response.text();
-        const database = new SQL.Database();
-        database.run(sql);
-        return { database, tableName: getAttractionsTableName(database) };
-      })();
+      databasePromise = loadDatabase();
     }
     return databasePromise;
   }
@@ -61,6 +48,39 @@ export function createSqlAttractionsClient() {
   }
 
   return { getSeeAttractions };
+}
+
+async function loadDatabase() {
+  let SQL;
+  let sql;
+  if (typeof globalThis.window !== "undefined") {
+    const browserWindow = globalThis.window;
+    if (typeof browserWindow.initSqlJs !== "function") {
+      throw new Error("The browser SQLite library could not be loaded.");
+    }
+    SQL = await browserWindow.initSqlJs({
+      locateFile: file => `./vendor/${file}`
+    });
+    const response = await fetch("./database.sql");
+    if (!response.ok) throw new Error(`Local SQL file could not be loaded: ${response.status}`);
+    sql = await response.text();
+  } else {
+    const [sqlJs, fs, moduleApi, pathApi] = await Promise.all([
+      import("sql.js"),
+      import("node:fs/promises"),
+      import("node:module"),
+      import("node:path")
+    ]);
+    const require = moduleApi.createRequire(import.meta.url);
+    const sqlJsEntry = require.resolve("sql.js");
+    SQL = await sqlJs.default({
+      locateFile: file => pathApi.resolve(pathApi.dirname(sqlJsEntry), file)
+    });
+    sql = await fs.readFile(new URL("../../database.sql", import.meta.url), "utf8");
+  }
+  const database = new SQL.Database();
+  database.run(sql);
+  return { database, tableName: getAttractionsTableName(database) };
 }
 
 function getAttractionsTableName(database) {

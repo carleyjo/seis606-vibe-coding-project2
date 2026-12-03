@@ -48,6 +48,37 @@ test("POST /api/attractions/search returns the backend search response", async t
   assert.deepEqual(await response.json(), expected);
 });
 
+test("the server can search local SQL attractions without a browser window", async t => {
+  const tomorrow = new Date();
+  tomorrow.setHours(0, 0, 0, 0);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const searchDate = [
+    tomorrow.getFullYear(),
+    String(tomorrow.getMonth() + 1).padStart(2, "0"),
+    String(tomorrow.getDate()).padStart(2, "0")
+  ].join("-");
+  const baseUrl = await startServer(t);
+
+  const response = await fetch(`${baseUrl}/api/attractions/search`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      city: "Bangkok",
+      startDate: searchDate,
+      endDate: searchDate,
+      adultCount: 1,
+      childAges: [],
+      hasCar: false,
+      budget: 100
+    })
+  });
+
+  assert.equal(response.status, 200);
+  const searchResult = await response.json();
+  assert.ok(searchResult.results.length > 0);
+  assert.equal(searchResult.results[0].source.provider, "Local SQL");
+});
+
 test("POST /api/attractions/search reports invalid input as a contract error", async t => {
   const baseUrl = await startServer(t, {
     async search() {
