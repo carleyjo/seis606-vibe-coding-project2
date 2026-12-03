@@ -3,10 +3,14 @@ import assert from "node:assert/strict";
 import { createTravelApp } from "../../src/app/bootstrap.js";
 import { searchRecommendations } from "../../src/domain/recommendations.js";
 
+const tripDate = new Date();
+tripDate.setDate(tripDate.getDate() + 1);
+const tripDateValue = `${tripDate.getFullYear()}-${String(tripDate.getMonth() + 1).padStart(2, "0")}-${String(tripDate.getDate()).padStart(2, "0")}`;
+
 const romeSearch = {
   city: "Rome",
-  startDate: "2026-12-01",
-  endDate: "2026-12-01",
+  startDate: tripDateValue,
+  endDate: tripDateValue,
   adultCount: 1,
   childAges: [],
   hasCar: true,
@@ -26,7 +30,7 @@ test("uses SQL attractions before Wikivoyage when the city exists locally", asyn
             title: "Local museum",
             sqlData: {},
             pricing: { free: true },
-            opening: { openDates: ["2026-12-01"] }
+            opening: { openDates: [tripDateValue] }
           }]
         };
       }
@@ -63,7 +67,7 @@ test("falls back to Wikivoyage when SQL has no matching city", async () => {
             title: "Wiki museum",
             fullurl: "https://en.wikivoyage.org/wiki/Rome",
             pricing: { free: true },
-            opening: { openDates: ["2026-12-01"] }
+            opening: { openDates: [tripDateValue] }
           }]
         };
       }

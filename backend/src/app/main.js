@@ -36,6 +36,13 @@ const savedTrips = document.querySelector("#saved-trips");
 const savedTripList = document.querySelector("#saved-trip-list");
 const tripName = document.querySelector("#trip-name");
 const saveTripButton = document.querySelector("#save-trip-button");
+const startDateInput = document.querySelector("#start-date");
+const endDateInput = document.querySelector("#end-date");
+const now = new Date();
+const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+if (!startDateInput.value) startDateInput.value = today;
+if (!endDateInput.value) endDateInput.value = today;
 
 function getInput() {
   return {
