@@ -12,10 +12,10 @@ export interface TripSearchRequest {
   endDate: string;
 
   /** Number of adult travelers in the group. */
-  adults: number;
+  adultCount: number;
 
-  /** Number of child travelers in the group. */
-  children: number;
+  /** Ages of child travelers, used to calculate age-band pricing. */
+  childAges: number[];
 
   /** Total attraction budget for the travel group, in the chosen currency. */
   budget: number;

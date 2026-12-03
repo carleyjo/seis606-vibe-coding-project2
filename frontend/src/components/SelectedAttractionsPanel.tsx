@@ -2,11 +2,11 @@ import './SelectedAttractionsPanel.css';
 
 export interface SelectedAttraction {
   /** Stable identifier for the selected attraction. */
-  id: string | number;
+  id: string;
   /** Name displayed in the selected attractions list. */
   name: string;
   /** Calculated admission cost for this attraction and the travel group. */
-  cost: number;
+  cost: number | null;
 }
 
 export interface SelectedAttractionsPanelProps {
@@ -28,9 +28,12 @@ function SelectedAttractionsPanel({
   totalBudget,
   onRemove,
 }: SelectedAttractionsPanelProps) {
-  const totalSpending = attractions.reduce((total, attraction) => total + attraction.cost, 0);
-  const remainingBudget = totalBudget - totalSpending;
-  const hasExceededBudget = remainingBudget < 0;
+  const hasUnknownCost = attractions.some((attraction) => attraction.cost === null);
+  const totalSpending = hasUnknownCost
+    ? null
+    : attractions.reduce((total, attraction) => total + (attraction.cost ?? 0), 0);
+  const remainingBudget = totalSpending === null ? null : totalBudget - totalSpending;
+  const hasExceededBudget = remainingBudget !== null && remainingBudget < 0;
 
   return (
     <aside className="selected-attractions-panel" aria-labelledby="selected-attractions-heading">
@@ -50,7 +53,7 @@ function SelectedAttractionsPanel({
             <li key={attraction.id}>
               <span>{attraction.name}</span>
               <span className="selected-attractions-panel__item-cost">
-                {currencyFormatter.format(attraction.cost)}
+                {attraction.cost === null ? 'Unknown' : currencyFormatter.format(attraction.cost)}
               </span>
               <button type="button" onClick={() => onRemove(attraction)}>
                 Remove
@@ -63,11 +66,11 @@ function SelectedAttractionsPanel({
       <dl className="selected-attractions-panel__summary">
         <div>
           <dt>Total spending</dt>
-          <dd>{currencyFormatter.format(totalSpending)}</dd>
+          <dd>{totalSpending === null ? 'Unknown' : currencyFormatter.format(totalSpending)}</dd>
         </div>
         <div className={hasExceededBudget ? 'selected-attractions-panel__remaining selected-attractions-panel__remaining--over' : 'selected-attractions-panel__remaining'}>
           <dt>Remaining budget</dt>
-          <dd>{currencyFormatter.format(remainingBudget)}</dd>
+          <dd>{remainingBudget === null ? 'Unknown' : currencyFormatter.format(remainingBudget)}</dd>
         </div>
       </dl>
     </aside>

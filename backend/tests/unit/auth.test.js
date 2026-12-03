@@ -50,3 +50,19 @@ test("persists accounts across store instances", async t => {
     account
   );
 });
+
+test("updates and persists encrypted profile names", async t => {
+  const { dataDirectory, store } = await createTestStore(t);
+  const account = await store.register(
+    "traveler@example.com",
+    "a-long-secure-password",
+    "Taylor Traveler"
+  );
+  const updated = await store.updateProfile(account.id, "Casey Traveler");
+  const stored = await readFile(join(dataDirectory, "accounts.json"), "utf8");
+  const restartedStore = await createServerAuthStore({ dataDirectory });
+
+  assert.equal(updated.fullName, "Casey Traveler");
+  assert.equal(stored.includes("Casey Traveler"), false);
+  assert.equal((await restartedStore.login("traveler@example.com", "a-long-secure-password")).fullName, "Casey Traveler");
+});

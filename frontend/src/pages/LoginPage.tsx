@@ -33,9 +33,13 @@ function LoginPage() {
   const [errors, setErrors] = useState<LoginErrors>({});
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { currentUser, login } = useAuth();
+  const { currentUser, isInitializing, login } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+
+  if (isInitializing) {
+    return <p role="status">Checking your account…</p>;
+  }
 
   if (currentUser) {
     return <Navigate to="/profile" replace />;

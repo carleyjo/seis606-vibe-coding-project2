@@ -15,7 +15,7 @@ TravelBuddy is a web application that simplifies trip planning by helping users 
 
 Rather than searching multiple websites for pricing, hours, and transportation details, travelers can enter their trip information and receive filtered attraction recommendations in one place.
 
-Users may register and log in to access a protected profile page. The current frontend uses mock authentication and browser local storage; it is not connected to a production authentication service or backend account API.
+Attraction searches use the backend search API and remain available to guests. Users may register and log in to access a protected profile page; account sessions and profile updates use the backend API.
 
 ## Features
 
@@ -26,7 +26,7 @@ Search for attractions using:
 - Destination city
 - Travel dates
 - Number of adults
-- Number of children
+- Ages of child travelers
 - Total budget
 - Car availability
 
@@ -42,7 +42,7 @@ TravelBuddy calculates costs based on the entire travel group:
 Total Cost =
 (Adult Price × Number of Adults)
 +
-(Child Price × Number of Children)
+(Each Child's Age-Based Price)
 ```
 
 ### Attraction Selection
@@ -72,7 +72,7 @@ If transportation information is unavailable, the application clearly identifies
 
 ### User Accounts
 
-Users may create an account with their full name, email, and password, log in, log out, and edit their profile. Authentication state is persisted in browser local storage so the mock session survives page refreshes. The profile page is protected by frontend route checks; this mock authentication is not server-side authorization.
+Users may create an account with their full name, email, and password, log in, log out, and edit their profile. The backend persists account records and restores sessions through an HttpOnly cookie. The profile page uses frontend route checks backed by server-side session validation.
 
 ---
 
@@ -86,12 +86,12 @@ TravelBuddy collects the following information:
 | Start Date | Beginning of trip |
 | End Date | End of trip |
 | Adults | Number of adult travelers |
-| Children | Number of child travelers |
+| Child Ages | Age of each child traveler; used to apply age-band prices |
 | Car Availability | Indicates whether the traveler has access to a vehicle |
 | Budget | Total attraction budget for the group |
 | Full Name | Name supplied when registering; editable in the profile |
 | Email | Account email used to register and log in |
-| Password | Password supplied at registration and login; stored as a salted hash by the mock frontend service |
+| Password | Password supplied at registration and login; stored by the backend as a salted scrypt hash |
 
 ---
 
@@ -108,7 +108,7 @@ TravelBuddy collects the following information:
 - Registration requires a full name, valid email address, password, and matching password confirmation.
 - Login requires a valid email address and password; invalid credentials produce an error message.
 - Only an authenticated user may access the profile route. Logging out clears the current session but does not delete the registered account.
-- The mock frontend persists account records and session state in browser local storage. This is for demonstration only and does not provide production-grade authentication or server-side authorization.
+- The backend persists account records outside the repository and uses an HttpOnly session cookie. This local account service is for demonstration and is not a production identity service.
 
 ---
 
@@ -134,7 +134,7 @@ The system must allow users to enter:
 - Destination city
 - Travel dates
 - Adult count
-- Child count
+- Child ages
 - Budget
 - Transportation preference
 
@@ -161,7 +161,7 @@ The system must:
 
 ### Account Requirements
 
-The frontend must allow users to register, log in, log out, and edit their full name. It must validate account form input, confirm that registration passwords match, display actionable validation and authentication errors, persist the mock session across page refreshes, and protect the profile page from unauthenticated access. Guest attraction search must remain available.
+The frontend must allow users to register, log in, log out, and edit their full name through the backend account API. It must validate account form input, confirm that registration passwords match, display actionable validation and authentication errors, restore the backend session across page refreshes, and protect the profile page from unauthenticated access. Guest attraction search must remain available.
 
 ---
 
@@ -210,7 +210,7 @@ Responsible for:
 - Navigation and React Router routes
 - Displaying API responses and errors
 - Registration, login, logout, and profile editing
-- Authentication context, protected frontend routes, and mock session persistence
+- Backend API client, protected frontend routes, and session restoration
 
 ### Niamh O'Neill
 **Backend Developer**
@@ -257,7 +257,7 @@ Deliverables:
 - Attraction selection and budget tracking
 - Public transportation integration
 - Mobile optimization
-- Full frontend-backend integration
+- Saved-trip persistence through a future account API
 
 ---
 
@@ -273,7 +273,7 @@ The project is successful when:
 - The application works on desktop and mobile devices.
 - Users can register with validated account details, log in and log out, and edit their profile.
 - Unauthenticated users are redirected from the profile page while guest attraction search remains available.
-- A mock authenticated session persists across page refreshes and is cleared by logout.
+- An authenticated backend session persists across page refreshes and is cleared by logout.
 
 ---
 

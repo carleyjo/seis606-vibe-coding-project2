@@ -1,13 +1,20 @@
+import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 
 function SiteNavigation() {
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
+  const [logoutError, setLogoutError] = useState('');
 
-  const handleLogout = () => {
-    logout();
-    navigate('/');
+  const handleLogout = async () => {
+    setLogoutError('');
+    try {
+      await logout();
+      navigate('/');
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : 'Unable to log out.');
+    }
   };
 
   return (
@@ -29,6 +36,7 @@ function SiteNavigation() {
           )}
         </div>
       </nav>
+      {logoutError && <p role="alert">{logoutError}</p>}
     </header>
   );
 }

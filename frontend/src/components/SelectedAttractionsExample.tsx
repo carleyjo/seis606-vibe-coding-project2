@@ -1,7 +1,7 @@
 import AttractionList from './AttractionList';
 import SelectedAttractionsPanel from './SelectedAttractionsPanel';
 import { useSelectedAttractions } from '../hooks/useSelectedAttractions';
-import type { Attraction } from './AttractionList';
+import type { Attraction } from '../types/attraction';
 
 interface SelectedAttractionsExampleProps {
   attractions: Attraction[];
@@ -14,30 +14,32 @@ function SelectedAttractionsExample({
 }: SelectedAttractionsExampleProps) {
   const {
     selectedAttractions,
-    duplicateError,
+    selectionError,
     addAttraction,
     removeAttraction,
-    clearDuplicateError,
-  } = useSelectedAttractions();
+    clearSelectionError,
+  } = useSelectedAttractions(totalBudget);
 
   const handleAddToPlan = (attraction: Attraction) => {
     addAttraction({
       id: attraction.id,
       name: attraction.name,
-      cost: attraction.adultPrice !== null && attraction.childPrice !== null
-        ? attraction.adultPrice * attraction.adults + attraction.childPrice * attraction.children
-        : 0,
+      cost: attraction.pricing.groupCost,
     });
   };
 
   return (
     <div>
-      {duplicateError && (
-        <p role="alert" onClick={clearDuplicateError}>
-          {duplicateError}
+      {selectionError && (
+        <p role="alert" onClick={clearSelectionError}>
+          {selectionError}
         </p>
       )}
-      <AttractionList attractions={attractions} onAddToPlan={handleAddToPlan} />
+      <AttractionList
+        attractions={attractions}
+        onAddToPlan={handleAddToPlan}
+        selectedIds={new Set(selectedAttractions.map((attraction) => attraction.id))}
+      />
       <SelectedAttractionsPanel
         attractions={selectedAttractions}
         totalBudget={totalBudget}

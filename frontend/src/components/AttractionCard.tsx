@@ -1,93 +1,73 @@
-import { useMemo } from 'react';
+import type { Attraction } from '../types/attraction';
 import './AttractionCard.css';
 
 export interface AttractionCardProps {
-  /** Name shown as the attraction card heading. */
-  name: string;
-  /** Short overview of the attraction. */
-  description: string;
-  /** Admission price for one adult. */
-  adultPrice: number | null;
-  /** Admission price for one child, when available. */
-  childPrice: number | null;
-  /** Number of adults whose admission should be included in the total. */
-  adults: number;
-  /** Number of children whose admission should be included in the total. */
-  children: number;
-  /** Whether the attraction is open for the selected travel dates. */
-  isOpen: boolean;
-  /** Public transportation details, or a message when unavailable. */
-  transportationInfo: string;
-  /** Provider attribution for the attraction information. */
-  sourceAttribution: string;
-  /** Called when the user adds this attraction to their trip plan. */
+  attraction: Attraction;
   onAddToPlan: () => void;
-  /** Indicates that this attraction has already been added. */
   isAdded?: boolean;
 }
 
-function formatPrice(price: number | null): string {
-  return price === null ? 'Unavailable' : `$${price.toFixed(2)}`;
+function formatGroupCost(attraction: Attraction): string {
+  const { groupCost, currency } = attraction.pricing;
+  if (groupCost === null) {
+    return 'Unknown';
+  }
+
+  if (currency && /^[A-Z]{3}$/.test(currency)) {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(groupCost);
+  }
+  return `${currency || '$'}${groupCost.toFixed(2)}`;
 }
 
-function AttractionCard({
-  name,
-  description,
-  adultPrice,
-  childPrice,
-  adults,
-  children,
-  isOpen,
-  transportationInfo,
-  sourceAttribution,
-  onAddToPlan,
-  isAdded = false,
-}: AttractionCardProps) {
-  const totalCost = useMemo(() => {
-    if (adultPrice === null || childPrice === null) {
-      return null;
-    }
-
-    return adultPrice * adults + childPrice * children;
-  }, [adultPrice, adults, childPrice, children]);
+function AttractionCard({ attraction, onAddToPlan, isAdded = false }: AttractionCardProps) {
+  const transportation = attraction.transportation.status === 'available'
+    ? attraction.transportation.details || 'Details are unavailable.'
+    : 'No transportation information available.';
+  const isHoursVerified = attraction.opening.status === 'open';
 
   return (
     <article className="attraction-card">
       <div className="attraction-card__header">
         <div>
           <p className="attraction-card__eyebrow">ATTRACTION</p>
-          <h2>{name}</h2>
+          <h2>{attraction.name}</h2>
         </div>
-        <span className={`attraction-card__status${isOpen ? ' attraction-card__status--open' : ''}`}>
-          {isOpen ? 'Open' : 'Closed'}
+        <span className={`attraction-card__status${isHoursVerified ? ' attraction-card__status--open' : ''}`}>
+          {isHoursVerified ? 'Open on selected dates' : 'Hours not verified'}
         </span>
       </div>
 
-      <p className="attraction-card__description">{description}</p>
+      <p className="attraction-card__description">
+        {attraction.description || 'No description available.'}
+      </p>
 
       <dl className="attraction-card__details">
         <div>
-          <dt>Adult price</dt>
-          <dd>{formatPrice(adultPrice)}</dd>
+          <dt>Group cost</dt>
+          <dd>{formatGroupCost(attraction)}</dd>
         </div>
         <div>
-          <dt>Child price</dt>
-          <dd>{formatPrice(childPrice)}</dd>
-        </div>
-        <div className="attraction-card__total">
-          <dt>Total cost</dt>
-          <dd>{totalCost === null ? 'Unavailable' : `$${totalCost.toFixed(2)}`}</dd>
+          <dt>Pricing</dt>
+          <dd>{attraction.pricing.status}</dd>
         </div>
       </dl>
+
+      {attraction.pricing.disclaimer && (
+        <p className="attraction-card__disclaimer">{attraction.pricing.disclaimer}</p>
+      )}
 
       <div className="attraction-card__information">
         <div>
           <h3>Transportation</h3>
-          <p>{transportationInfo}</p>
+          <p>{transportation}</p>
         </div>
         <div>
           <h3>Source</h3>
-          <p>{sourceAttribution}</p>
+          <p>
+            {attraction.articleUrl
+              ? <a href={attraction.articleUrl} target="_blank" rel="noreferrer">{attraction.source.provider}</a>
+              : attraction.source.provider}
+          </p>
         </div>
       </div>
 
@@ -95,9 +75,9 @@ function AttractionCard({
         className="attraction-card__button"
         type="button"
         onClick={onAddToPlan}
-        disabled={isAdded || !isOpen}
+        disabled={isAdded}
       >
-        {isAdded ? 'Added to Plan' : isOpen ? 'Add to Plan' : 'Currently Closed'}
+        {isAdded ? 'Added to Plan' : 'Add to Plan'}
       </button>
     </article>
   );

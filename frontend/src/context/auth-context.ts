@@ -3,11 +3,12 @@ import type { LoginRequest, RegisterRequest, User } from '../types/auth';
 
 export interface AuthContextValue {
   currentUser: User | null;
+  isInitializing: boolean;
   initializationError: string | null;
   login: (request: LoginRequest) => Promise<User>;
-  logout: () => void;
+  logout: () => Promise<void>;
   register: (request: RegisterRequest) => Promise<User>;
-  updateProfile: (fullName: string) => User;
+  updateProfile: (fullName: string) => Promise<User>;
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);

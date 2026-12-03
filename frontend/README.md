@@ -1,4 +1,19 @@
-# React + TypeScript + Vite
+# TravelBuddy Frontend
+
+The React app sends attraction searches to `POST /api/attractions/search`. The
+backend must be running for searches to return live data; there is no sample-data
+fallback.
+
+## Run locally
+
+1. In `backend/`, run `npm start` (the API listens on `http://127.0.0.1:8000`).
+2. In `frontend/`, run `npm run dev`.
+
+Vite proxies `/api` requests to the local backend. The backend search accepts
+child ages so it can apply age-band prices; enter ages separated by commas, or
+leave the field blank when no children are traveling.
+
+The remaining sections below describe the Vite template.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

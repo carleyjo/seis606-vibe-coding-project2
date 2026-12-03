@@ -23,22 +23,40 @@ test("registers, restores, logs in, and logs out using an HttpOnly session cooki
   const registration = await fetch(`${baseUrl}/api/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: "traveler@example.com", password: "a-long-secure-password" })
+    body: JSON.stringify({
+      fullName: "Taylor Traveler",
+      email: "traveler@example.com",
+      password: "a-long-secure-password"
+    })
   });
   assert.equal(registration.status, 201);
   const cookie = registration.headers.get("set-cookie");
   assert.match(cookie, /HttpOnly/);
   assert.match(cookie, /SameSite=Lax/);
   const cookiePair = cookie.split(";")[0];
-  assert.equal((await registration.json()).user.email, "traveler@example.com");
+  const registeredUser = (await registration.json()).user;
+  assert.equal(registeredUser.email, "traveler@example.com");
+  assert.equal(registeredUser.fullName, "Taylor Traveler");
 
   const session = await fetch(`${baseUrl}/api/auth/me`, {
     headers: { Cookie: cookiePair }
   });
-  assert.equal((await session.json()).user.email, "traveler@example.com");
+  assert.equal((await session.json()).user.fullName, "Taylor Traveler");
+
+  const profileUpdate = await fetch(`${baseUrl}/api/auth/profile`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Cookie: cookiePair
+    },
+    body: JSON.stringify({ fullName: "Casey Traveler" })
+  });
+  assert.equal(profileUpdate.status, 200);
+  assert.equal((await profileUpdate.json()).user.fullName, "Casey Traveler");
 
   const storedAccounts = await readFile(join(dataDirectory, "accounts.json"), "utf8");
   assert.equal(storedAccounts.includes("traveler@example.com"), false);
+  assert.equal(storedAccounts.includes("Casey Traveler"), false);
   assert.equal(storedAccounts.includes("a-long-secure-password"), false);
 
   const logout = await fetch(`${baseUrl}/api/auth/logout`, {
@@ -53,6 +71,13 @@ test("registers, restores, logs in, and logs out using an HttpOnly session cooki
   });
   assert.equal(unauthenticated.status, 200);
   assert.deepEqual(await unauthenticated.json(), { user: null });
+
+  const unauthenticatedProfile = await fetch(`${baseUrl}/api/auth/profile`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fullName: "Unauthorized Update" })
+  });
+  assert.equal(unauthenticatedProfile.status, 401);
 
   const login = await fetch(`${baseUrl}/api/auth/login`, {
     method: "POST",

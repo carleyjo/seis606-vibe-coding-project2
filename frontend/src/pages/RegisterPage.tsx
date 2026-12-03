@@ -26,8 +26,12 @@ function RegisterPage() {
   const [errors, setErrors] = useState<RegistrationErrors>({});
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { currentUser, register } = useAuth();
+  const { currentUser, isInitializing, register } = useAuth();
   const navigate = useNavigate();
+
+  if (isInitializing) {
+    return <p role="status">Checking your account…</p>;
+  }
 
   if (currentUser) {
     return <Navigate to="/profile" replace />;
@@ -48,8 +52,8 @@ function RegisterPage() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
       nextErrors.email = 'Enter a valid email address.';
     }
-    if (values.password.length < 8) {
-      nextErrors.password = 'Password must be at least 8 characters.';
+    if (values.password.length < 6 || values.password.length > 1024) {
+      nextErrors.password = 'Password must be between 6 and 1024 characters.';
     }
     if (!values.confirmPassword) {
       nextErrors.confirmPassword = 'Confirm your password.';

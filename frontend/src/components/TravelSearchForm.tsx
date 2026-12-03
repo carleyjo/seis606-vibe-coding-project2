@@ -1,32 +1,46 @@
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
+import type { TripSearchRequest } from '../types/TripSearchRequest';
 import './TravelSearchForm.css';
 
 export interface TravelSearchFormValues {
-  destinationCity: string;
+  city: string;
   startDate: string;
   endDate: string;
-  adults: string;
-  children: string;
-  totalBudget: string;
+  adultCount: string;
+  childAges: string;
+  budget: string;
   hasCar: 'yes' | 'no' | '';
 }
 
 export interface TravelSearchFormProps {
-  onSubmit: (values: TravelSearchFormValues) => void;
+  onSubmit: (request: TripSearchRequest) => void;
 }
 
 type FormErrors = Partial<Record<keyof TravelSearchFormValues, string>>;
 
 const initialValues: TravelSearchFormValues = {
-  destinationCity: '',
+  city: '',
   startDate: '',
   endDate: '',
-  adults: '',
-  children: '0',
-  totalBudget: '',
+  adultCount: '',
+  childAges: '',
+  budget: '',
   hasCar: '',
 };
+
+function parseChildAges(value: string): number[] | null {
+  if (!value.trim()) {
+    return [];
+  }
+
+  const entries = value.split(',').map((entry) => entry.trim());
+  if (entries.some((entry) => !entry)) {
+    return null;
+  }
+  const ages = entries.map(Number);
+  return ages.every((age) => Number.isInteger(age) && age >= 0 && age <= 17) ? ages : null;
+}
 
 function TravelSearchForm({ onSubmit }: TravelSearchFormProps) {
   const [values, setValues] = useState<TravelSearchFormValues>(initialValues);
@@ -49,29 +63,30 @@ function TravelSearchForm({ onSubmit }: TravelSearchFormProps) {
 
   const validate = (): FormErrors => {
     const nextErrors: FormErrors = {};
-    const adults = Number(values.adults);
-    const children = Number(values.children);
-    const budget = Number(values.totalBudget);
+    const adults = Number(values.adultCount);
+    const budget = Number(values.budget);
 
-    if (!values.destinationCity.trim()) {
-      nextErrors.destinationCity = 'Enter a destination city.';
+    if (!values.city.trim()) {
+      nextErrors.city = 'Enter a destination city.';
     }
     if (!values.startDate) {
       nextErrors.startDate = 'Select a start date.';
+    } else if (values.startDate < new Date().toISOString().slice(0, 10)) {
+      nextErrors.startDate = 'Start date cannot be in the past.';
     }
     if (!values.endDate) {
       nextErrors.endDate = 'Select an end date.';
     } else if (values.startDate && values.endDate < values.startDate) {
       nextErrors.endDate = 'End date must be on or after the start date.';
     }
-    if (!values.adults || !Number.isInteger(adults) || adults < 1) {
-      nextErrors.adults = 'Enter at least 1 adult.';
+    if (!values.adultCount || !Number.isInteger(adults) || adults < 1) {
+      nextErrors.adultCount = 'Enter at least 1 adult.';
     }
-    if (!values.children || !Number.isInteger(children) || children < 0) {
-      nextErrors.children = 'Enter 0 or more children.';
+    if (parseChildAges(values.childAges) === null) {
+      nextErrors.childAges = 'Enter child ages from 0 to 17, separated by commas.';
     }
-    if (!values.totalBudget || !Number.isFinite(budget) || budget < 0) {
-      nextErrors.totalBudget = 'Enter a non-negative budget.';
+    if (!values.budget || !Number.isFinite(budget) || budget < 0) {
+      nextErrors.budget = 'Enter a non-negative budget.';
     }
     if (!values.hasCar) {
       nextErrors.hasCar = 'Select yes or no for car availability.';
@@ -86,7 +101,15 @@ function TravelSearchForm({ onSubmit }: TravelSearchFormProps) {
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length === 0) {
-      onSubmit(values);
+      onSubmit({
+        city: values.city.trim(),
+        startDate: values.startDate,
+        endDate: values.endDate,
+        adultCount: Number(values.adultCount),
+        childAges: parseChildAges(values.childAges) ?? [],
+        hasCar: values.hasCar === 'yes',
+        budget: Number(values.budget),
+      });
     }
   };
 
@@ -94,17 +117,17 @@ function TravelSearchForm({ onSubmit }: TravelSearchFormProps) {
     <form className="travel-search-form" onSubmit={handleSubmit} noValidate>
       <div className="travel-search-form__grid">
         <div className="travel-search-form__field travel-search-form__field--wide">
-          <label htmlFor="destinationCity">Destination City</label>
+          <label htmlFor="city">Destination City</label>
           <input
-            id="destinationCity"
-            name="destinationCity"
+            id="city"
+            name="city"
             type="text"
-            value={values.destinationCity}
+            value={values.city}
             onChange={handleChange}
-            aria-invalid={Boolean(errors.destinationCity)}
-            aria-describedby={errors.destinationCity ? 'destinationCity-error' : undefined}
+            aria-invalid={Boolean(errors.city)}
+            aria-describedby={errors.city ? 'city-error' : undefined}
           />
-          {errors.destinationCity && <p className="travel-search-form__error" id="destinationCity-error">{errors.destinationCity}</p>}
+          {errors.city && <p className="travel-search-form__error" id="city-error">{errors.city}</p>}
         </div>
 
         <div className="travel-search-form__field">
@@ -136,49 +159,52 @@ function TravelSearchForm({ onSubmit }: TravelSearchFormProps) {
         </div>
 
         <div className="travel-search-form__field">
-          <label htmlFor="adults">Number of Adults</label>
+          <label htmlFor="adultCount">Number of Adults</label>
           <input
-            id="adults"
-            name="adults"
+            id="adultCount"
+            name="adultCount"
             type="number"
             min="1"
-            value={values.adults}
+            value={values.adultCount}
             onChange={handleChange}
-            aria-invalid={Boolean(errors.adults)}
-            aria-describedby={errors.adults ? 'adults-error' : undefined}
+            aria-invalid={Boolean(errors.adultCount)}
+            aria-describedby={errors.adultCount ? 'adultCount-error' : undefined}
           />
-          {errors.adults && <p className="travel-search-form__error" id="adults-error">{errors.adults}</p>}
+          {errors.adultCount && <p className="travel-search-form__error" id="adultCount-error">{errors.adultCount}</p>}
         </div>
 
         <div className="travel-search-form__field">
-          <label htmlFor="children">Number of Children</label>
+          <label htmlFor="childAges">Children’s ages (comma-separated)</label>
           <input
-            id="children"
-            name="children"
-            type="number"
-            min="0"
-            value={values.children}
+            id="childAges"
+            name="childAges"
+            type="text"
+            inputMode="numeric"
+            placeholder="For example: 4, 8"
+            value={values.childAges}
             onChange={handleChange}
-            aria-invalid={Boolean(errors.children)}
-            aria-describedby={errors.children ? 'children-error' : undefined}
+            aria-invalid={Boolean(errors.childAges)}
+            aria-describedby={errors.childAges ? 'childAges-error' : 'childAges-help'}
           />
-          {errors.children && <p className="travel-search-form__error" id="children-error">{errors.children}</p>}
+          {errors.childAges
+            ? <p className="travel-search-form__error" id="childAges-error">{errors.childAges}</p>
+            : <p className="travel-search-form__help" id="childAges-help">Leave blank if no children are traveling.</p>}
         </div>
 
         <div className="travel-search-form__field">
-          <label htmlFor="totalBudget">Total Budget</label>
+          <label htmlFor="budget">Total Budget (USD)</label>
           <input
-            id="totalBudget"
-            name="totalBudget"
+            id="budget"
+            name="budget"
             type="number"
             min="0"
             step="0.01"
-            value={values.totalBudget}
+            value={values.budget}
             onChange={handleChange}
-            aria-invalid={Boolean(errors.totalBudget)}
-            aria-describedby={errors.totalBudget ? 'totalBudget-error' : undefined}
+            aria-invalid={Boolean(errors.budget)}
+            aria-describedby={errors.budget ? 'budget-error' : undefined}
           />
-          {errors.totalBudget && <p className="travel-search-form__error" id="totalBudget-error">{errors.totalBudget}</p>}
+          {errors.budget && <p className="travel-search-form__error" id="budget-error">{errors.budget}</p>}
         </div>
       </div>
 

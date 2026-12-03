@@ -15,10 +15,10 @@ function UserProfilePage() {
     return null;
   }
 
-  const handleSave = (event: FormEvent<HTMLFormElement>) => {
+  const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     try {
-      updateProfile(fullName);
+      await updateProfile(fullName);
       setIsEditing(false);
       setError('');
     } catch (saveError) {
@@ -26,9 +26,13 @@ function UserProfilePage() {
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate('/');
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate('/');
+    } catch (logoutError) {
+      setError(logoutError instanceof Error ? logoutError.message : 'Unable to log out.');
+    }
   };
 
   return (
@@ -38,6 +42,7 @@ function UserProfilePage() {
           <p className="profile-eyebrow">YOUR ACCOUNT</p>
           <h1 id="profile-heading">Your profile</h1>
         </div>
+        {error && <p className="auth-form__error" role="alert">{error}</p>}
 
         {isEditing ? (
           <form className="auth-form profile-edit-form" onSubmit={handleSave}>
@@ -45,7 +50,6 @@ function UserProfilePage() {
               <label htmlFor="profileFullName">Full Name</label>
               <input id="profileFullName" value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" />
             </div>
-            {error && <p className="auth-form__error" role="alert">{error}</p>}
             <div className="profile-actions">
               <button className="profile-action" type="submit">Save Changes</button>
               <button className="profile-action profile-action--secondary" type="button" onClick={() => { setIsEditing(false); setFullName(currentUser.fullName); setError(''); }}>

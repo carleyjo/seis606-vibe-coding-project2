@@ -7,8 +7,12 @@ interface ProtectedRouteProps {
 }
 
 function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const { currentUser } = useAuth();
+  const { currentUser, isInitializing } = useAuth();
   const location = useLocation();
+
+  if (isInitializing) {
+    return <p role="status">Checking your account…</p>;
+  }
 
   if (!currentUser) {
     return <Navigate to="/login" replace state={{ from: location }} />;

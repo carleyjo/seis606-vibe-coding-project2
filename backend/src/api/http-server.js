@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { createTravelApp } from "../app/bootstrap.js";
+import { API_ERROR_CODES, errorResponse } from "./contracts.js";
 
 const root = resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const contentTypes = {
@@ -18,17 +20,19 @@ const SESSION_COOKIE = "travelbuddy_session";
 const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
 const MAX_BODY_BYTES = 16 * 1024;
 
-export function createTravelBuddyServer(authStore) {
+export function createTravelBuddyServer(authStore, travelApp = createTravelApp()) {
   if (!authStore) throw new Error("An authentication store is required.");
   return createServer((request, response) => {
-    void handleRequest(request, response, authStore);
+    void handleRequest(request, response, authStore, travelApp);
   });
 }
 
-async function handleRequest(request, response, authStore) {
+async function handleRequest(request, response, authStore, travelApp) {
   try {
     const url = new URL(request.url, "http://localhost");
-    if (url.pathname.startsWith("/api/auth/")) {
+    if (url.pathname.startsWith("/api/attractions/")) {
+      await handleAttractionRequest(request, response, url.pathname, travelApp);
+    } else if (url.pathname.startsWith("/api/auth/")) {
       await handleAuthRequest(request, response, url.pathname, authStore);
     } else {
       await serveStaticFile(request, response, url.pathname);
@@ -40,6 +44,33 @@ async function handleRequest(request, response, authStore) {
     } else {
       sendJson(response, 500, { error: "The request could not be completed." });
     }
+  }
+}
+
+async function handleAttractionRequest(request, response, pathname, travelApp) {
+  if (pathname !== "/api/attractions/search") {
+    sendJson(response, 404, { error: "Not found." });
+    return;
+  }
+  if (request.method !== "POST") {
+    sendJson(response, 405, { error: "Method not allowed." }, { Allow: "POST" });
+    return;
+  }
+
+  try {
+    const search = await travelApp.search(await readJsonBody(request));
+    sendJson(response, 200, search);
+  } catch (error) {
+    const statusCode = Number.isInteger(error.statusCode)
+      ? error.statusCode
+      : error.code === API_ERROR_CODES.INVALID_INPUT ? 400 : 502;
+    if (statusCode >= 500) {
+      process.stderr.write(`Attraction search failed: ${error.stack || error.message}\n`);
+    }
+    const code = error.code === API_ERROR_CODES.INVALID_INPUT || statusCode < 500
+      ? API_ERROR_CODES.INVALID_INPUT
+      : API_ERROR_CODES.SOURCE_UNAVAILABLE;
+    sendJson(response, statusCode, errorResponse(code, error.message, []));
   }
 }
 
@@ -62,6 +93,19 @@ async function handleAuthRequest(request, response, pathname, authStore) {
       return;
     }
 
+    if (pathname === "/api/auth/profile") {
+      if (request.method !== "PATCH") {
+        sendJson(response, 405, { error: "Method not allowed." }, { Allow: "PATCH" });
+        return;
+      }
+      const currentUser = authStore.getSession(readSessionToken(request));
+      if (!currentUser) throw createHttpError(401, "Authentication is required.");
+      const body = await readJsonBody(request);
+      const user = await authStore.updateProfile(currentUser.id, body.fullName);
+      sendJson(response, 200, { user });
+      return;
+    }
+
     if (pathname !== "/api/auth/register" && pathname !== "/api/auth/login") {
       sendJson(response, 404, { error: "Not found." });
       return;
@@ -73,7 +117,7 @@ async function handleAuthRequest(request, response, pathname, authStore) {
 
     const body = await readJsonBody(request);
     const user = pathname === "/api/auth/register"
-      ? await authStore.register(body.email, body.password)
+      ? await authStore.register(body.email, body.password, body.fullName)
       : await authStore.login(body.email, body.password);
     const token = authStore.createSession(user.id);
     sendJson(

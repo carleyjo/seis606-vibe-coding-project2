@@ -3,10 +3,19 @@ import assert from "node:assert/strict";
 import { createTravelApp } from "../../src/app/bootstrap.js";
 import { searchRecommendations } from "../../src/domain/recommendations.js";
 
+const tomorrow = new Date();
+tomorrow.setHours(0, 0, 0, 0);
+tomorrow.setDate(tomorrow.getDate() + 1);
+const searchDate = [
+  tomorrow.getFullYear(),
+  String(tomorrow.getMonth() + 1).padStart(2, "0"),
+  String(tomorrow.getDate()).padStart(2, "0")
+].join("-");
+
 const romeSearch = {
   city: "Rome",
-  startDate: "2026-12-01",
-  endDate: "2026-12-01",
+  startDate: searchDate,
+  endDate: searchDate,
   adultCount: 1,
   childAges: [],
   hasCar: true,
@@ -26,7 +35,7 @@ test("uses SQL attractions before Wikivoyage when the city exists locally", asyn
             title: "Local museum",
             sqlData: {},
             pricing: { free: true },
-            opening: { openDates: ["2026-12-01"] }
+            opening: { openDates: [searchDate] }
           }]
         };
       }
@@ -63,7 +72,7 @@ test("falls back to Wikivoyage when SQL has no matching city", async () => {
             title: "Wiki museum",
             fullurl: "https://en.wikivoyage.org/wiki/Rome",
             pricing: { free: true },
-            opening: { openDates: ["2026-12-01"] }
+            opening: { openDates: [searchDate] }
           }]
         };
       }

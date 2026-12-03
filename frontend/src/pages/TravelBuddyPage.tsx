@@ -1,50 +1,42 @@
-import { useMemo, useState } from 'react';
-import type { TravelSearchFormValues } from '../components/TravelSearchForm';
+import { useState } from 'react';
 import AttractionList from '../components/AttractionList';
-import type { Attraction } from '../components/AttractionList';
 import BudgetTracker from '../components/BudgetTracker';
 import SelectedAttractionsPanel from '../components/SelectedAttractionsPanel';
 import TravelSearchForm from '../components/TravelSearchForm';
 import { useSelectedAttractions } from '../hooks/useSelectedAttractions';
-import { mockAttractions } from '../data/mockAttractions';
+import { useAttractionSearch } from '../services/attractionService';
+import type { Attraction } from '../types/attraction';
+import type { TripSearchRequest } from '../types/TripSearchRequest';
 import './TravelBuddyPage.css';
 
 function TravelBuddyPage() {
-  const [searchValues, setSearchValues] = useState<TravelSearchFormValues | null>(null);
-  const [searchMessage, setSearchMessage] = useState('Showing sample attractions. Submit the form to update your trip details.');
-  const { selectedAttractions, duplicateError, addAttraction, removeAttraction } = useSelectedAttractions();
+  const [searchValues, setSearchValues] = useState<TripSearchRequest | null>(null);
+  const selectedBudget = searchValues?.budget ?? 0;
+  const { attractions, isLoading, error, search } = useAttractionSearch();
+  const {
+    selectedAttractions,
+    selectionError,
+    addAttraction,
+    removeAttraction,
+    clearAttractions,
+  } = useSelectedAttractions(selectedBudget);
 
-  const results: Attraction[] = useMemo(
-    () =>
-      mockAttractions.map((attraction) => ({
-        id: attraction.id,
-        name: attraction.name,
-        description: attraction.description,
-        adultPrice: attraction.adultPrice,
-        childPrice: attraction.childPrice,
-        adults: Number(searchValues?.adults || 2),
-        children: Number(searchValues?.children || 0),
-        isOpen: true,
-        transportationInfo: attraction.transportationInfo,
-        sourceAttribution: attraction.source,
-      })),
-    [searchValues],
-  );
+  const selectedIds = new Set(selectedAttractions.map((attraction) => attraction.id));
+  const currentSpending = selectedAttractions.some((attraction) => attraction.cost === null)
+    ? null
+    : selectedAttractions.reduce((total, attraction) => total + (attraction.cost ?? 0), 0);
 
-  const selectedBudget = Number(searchValues?.totalBudget || 100);
-
-  const handleSearch = (values: TravelSearchFormValues) => {
-    setSearchValues(values);
-    setSearchMessage(`Showing mock attractions for ${values.destinationCity.trim()}.`);
+  const handleSearch = (request: TripSearchRequest) => {
+    setSearchValues(request);
+    clearAttractions();
+    void search(request);
   };
 
   const handleAddToPlan = (attraction: Attraction) => {
-    const adultCost = attraction.adultPrice ?? 0;
-    const childCost = attraction.childPrice ?? 0;
     addAttraction({
       id: attraction.id,
       name: attraction.name,
-      cost: adultCost * attraction.adults + childCost * attraction.children,
+      cost: attraction.pricing.groupCost,
     });
   };
 
@@ -78,18 +70,31 @@ function TravelBuddyPage() {
                 <p className="section-kicker">DISCOVER</p>
                 <h2 id="results-heading">Attraction results</h2>
               </div>
-              <span className="travel-buddy-result-count">{results.length} available</span>
+              <span className="travel-buddy-result-count">{attractions.length} available</span>
             </div>
-            <p className="travel-buddy-search-message" aria-live="polite">{searchMessage}</p>
-            {duplicateError && <p className="travel-buddy-error" role="alert">{duplicateError}</p>}
-            <AttractionList attractions={results} onAddToPlan={handleAddToPlan} />
+            <p className="travel-buddy-search-message" aria-live="polite">
+              {isLoading
+                ? 'Searching attractions…'
+                : error
+                  ? 'Search could not be completed.'
+                  : searchValues
+                    ? `${attractions.length} attractions found for ${searchValues.city}.`
+                    : 'Enter your trip details to search real attraction data.'}
+            </p>
+            {error && <p className="travel-buddy-error" role="alert">{error}</p>}
+            {selectionError && <p className="travel-buddy-error" role="alert">{selectionError}</p>}
+            <AttractionList
+              attractions={attractions}
+              onAddToPlan={handleAddToPlan}
+              selectedIds={selectedIds}
+            />
           </section>
         </div>
 
         <div className="travel-buddy-sidebar">
           <BudgetTracker
             totalBudget={selectedBudget}
-            currentSpending={selectedAttractions.reduce((total, attraction) => total + attraction.cost, 0)}
+            currentSpending={currentSpending}
           />
           <SelectedAttractionsPanel
             attractions={selectedAttractions}

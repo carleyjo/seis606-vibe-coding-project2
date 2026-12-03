@@ -1,20 +1,8 @@
 import { useCallback, useState } from 'react';
 import type { TripSearchRequest } from '../types/TripSearchRequest';
+import type { Attraction, AttractionSearchResponse } from '../types/attraction';
 
-export interface Attraction {
-  id: string | number;
-  name: string;
-  description: string;
-  adultPrice: number | null;
-  childPrice: number | null;
-  openDates: string[];
-  transportationInfo: string;
-  source: string;
-}
-
-interface AttractionSearchResponse {
-  attractions: Attraction[];
-}
+export type { Attraction } from '../types/attraction';
 
 export interface AttractionSearchState {
   attractions: Attraction[];
@@ -29,45 +17,56 @@ export interface UseAttractionSearchResult extends AttractionSearchState {
 
 const searchEndpoint = '/api/attractions/search';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
 function isAttraction(value: unknown): value is Attraction {
-  if (!value || typeof value !== 'object') {
+  if (!isRecord(value) || !isRecord(value.pricing) || !isRecord(value.transportation) || !isRecord(value.source)) {
     return false;
   }
-
-  const attraction = value as Partial<Attraction>;
   return (
-    (typeof attraction.id === 'string' || typeof attraction.id === 'number') &&
-    typeof attraction.name === 'string' &&
-    typeof attraction.description === 'string' &&
-    (typeof attraction.adultPrice === 'number' || attraction.adultPrice === null) &&
-    (typeof attraction.childPrice === 'number' || attraction.childPrice === null) &&
-    Array.isArray(attraction.openDates) &&
-    attraction.openDates.every((date) => typeof date === 'string') &&
-    typeof attraction.transportationInfo === 'string' &&
-    typeof attraction.source === 'string'
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    (typeof value.description === 'string' || value.description === null) &&
+    (typeof value.articleUrl === 'string' || value.articleUrl === null) &&
+    (typeof value.officialUrl === 'string' || value.officialUrl === null) &&
+    ['free', 'known', 'estimated', 'unknown'].includes(String(value.pricing.status)) &&
+    (typeof value.pricing.groupCost === 'number' || value.pricing.groupCost === null) &&
+    isRecord(value.opening) &&
+    ['available', 'unavailable'].includes(String(value.transportation.status)) &&
+    (typeof value.transportation.sourceUrl === 'string' || value.transportation.sourceUrl === null) &&
+    typeof value.source.provider === 'string' &&
+    (typeof value.source.articleUrl === 'string' || value.source.articleUrl === null) &&
+    typeof value.source.retrievedAt === 'string' &&
+    typeof value.source.license === 'string' &&
+    ['fresh', 'stale', 'unavailable'].includes(String(value.source.freshnessStatus))
   );
 }
 
-function parseAttractions(payload: unknown): Attraction[] {
-  const attractions = Array.isArray(payload)
-    ? payload
-    : payload &&
-        typeof payload === 'object' &&
-        'attractions' in payload &&
-        Array.isArray((payload as AttractionSearchResponse).attractions)
-      ? (payload as AttractionSearchResponse).attractions
-      : null;
-
-  if (!attractions || !attractions.every(isAttraction)) {
-    throw new Error('The attraction service returned an invalid response.');
-  }
-
-  return attractions;
+function isSearchResponse(value: unknown): value is AttractionSearchResponse {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.results) &&
+    value.results.every(isAttraction) &&
+    ['fresh', 'stale', 'unavailable'].includes(String(value.sourceStatus)) &&
+    isRecord(value.search) &&
+    typeof value.noResults === 'boolean'
+  );
 }
 
-/**
- * Searches the attraction API for results matching the supplied trip request.
- */
+async function readErrorMessage(response: Response): Promise<string> {
+  try {
+    const payload: unknown = await response.json();
+    if (isRecord(payload) && isRecord(payload.error) && typeof payload.error.message === 'string') {
+      return payload.error.message;
+    }
+  } catch {
+    return `Attraction search failed with status ${response.status}.`;
+  }
+  return `Attraction search failed with status ${response.status}.`;
+}
+
 export async function searchAttractions(
   request: TripSearchRequest,
   signal?: AbortSignal,
@@ -83,10 +82,15 @@ export async function searchAttractions(
   });
 
   if (!response.ok) {
-    throw new Error(`Attraction search failed with status ${response.status}.`);
+    throw new Error(await readErrorMessage(response));
   }
 
-  return parseAttractions(await response.json());
+  const payload: unknown = await response.json();
+  if (!isSearchResponse(payload)) {
+    throw new Error('The attraction service returned an invalid response.');
+  }
+
+  return payload.results;
 }
 
 /**
@@ -100,11 +104,11 @@ export function useAttractionSearch(): UseAttractionSearchResult {
   });
 
   const search = useCallback(async (request: TripSearchRequest) => {
-    setState((currentState) => ({
-      ...currentState,
+    setState({
+      attractions: [],
       isLoading: true,
       error: null,
-    }));
+    });
 
     try {
       const attractions = await searchAttractions(request);

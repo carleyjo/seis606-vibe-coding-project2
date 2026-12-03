@@ -34,8 +34,8 @@ export async function login(email, password) {
   return result.user;
 }
 
-export async function register(email, password) {
-  const result = await request("/api/auth/register", "POST", { email, password });
+export async function register(email, password, fullName) {
+  const result = await request("/api/auth/register", "POST", { email, password, fullName });
   return result.user;
 }
 

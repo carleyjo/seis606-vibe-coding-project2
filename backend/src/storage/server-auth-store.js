@@ -28,14 +28,16 @@ export async function createServerAuthStore({
   const masterKey = await loadOrCreateKey(join(dataDirectory, "auth.key"));
   const emailIndexKey = deriveKey(masterKey, "email-index");
   const emailEncryptionKey = deriveKey(masterKey, "email-encryption");
+  const profileEncryptionKey = deriveKey(masterKey, "profile-encryption");
   const usersPath = join(dataDirectory, "accounts.json");
   let users = await readUsers(usersPath);
   const sessions = new Map();
 
   return {
-    async register(email, password) {
+    async register(email, password, fullName) {
       const normalizedEmail = normalizeEmail(email);
       validatePassword(password);
+      const normalizedFullName = fullName === undefined ? "" : normalizeFullName(fullName);
       const id = getEmailId(normalizedEmail, emailIndexKey);
       if (users.some(user => user.id === id)) {
         throw createAuthError(409, "An account with that email already exists.");
@@ -45,14 +47,15 @@ export async function createServerAuthStore({
       const passwordHash = await hashPassword(password, salt);
       const account = {
         id,
-        email: encryptEmail(normalizedEmail, emailEncryptionKey),
+        email: encryptField(normalizedEmail, emailEncryptionKey),
+        fullName: normalizedFullName ? encryptField(normalizedFullName, profileEncryptionKey) : null,
         passwordSalt: salt.toString("base64url"),
         passwordHash: passwordHash.toString("base64url")
       };
       const nextUsers = [...users, account];
       await writeUsers(usersPath, nextUsers);
       users = nextUsers;
-      return { id, email: normalizedEmail };
+      return publicUser(account, emailEncryptionKey, profileEncryptionKey);
     },
 
     async login(email, password) {
@@ -71,7 +74,7 @@ export async function createServerAuthStore({
       if (!user || !timingSafeEqual(passwordHash, expectedHash)) {
         throw createAuthError(401, "Email or password is incorrect.");
       }
-      return { id: user.id, email: decryptEmail(user.email, emailEncryptionKey) };
+      return publicUser(user, emailEncryptionKey, profileEncryptionKey);
     },
 
     createSession(userId) {
@@ -96,12 +99,36 @@ export async function createServerAuthStore({
       }
       const user = users.find(item => item.id === session.userId);
       if (!user) return null;
-      return { id: user.id, email: decryptEmail(user.email, emailEncryptionKey) };
+      return publicUser(user, emailEncryptionKey, profileEncryptionKey);
     },
 
     deleteSession(token) {
       if (typeof token === "string") sessions.delete(token);
+    },
+
+    async updateProfile(userId, fullName) {
+      const normalizedFullName = normalizeFullName(fullName);
+      const userIndex = users.findIndex(user => user.id === userId);
+      if (userIndex === -1) throw createAuthError(404, "Account not found.");
+      const updatedUser = {
+        ...users[userIndex],
+        fullName: encryptField(normalizedFullName, profileEncryptionKey)
+      };
+      const nextUsers = [...users];
+      nextUsers[userIndex] = updatedUser;
+      await writeUsers(usersPath, nextUsers);
+      users = nextUsers;
+      return publicUser(updatedUser, emailEncryptionKey, profileEncryptionKey);
     }
+  };
+}
+
+function publicUser(user, emailEncryptionKey, profileEncryptionKey) {
+  return {
+    id: user.id,
+    email: decryptField(user.email, emailEncryptionKey),
+    fullName: user.fullName ? decryptField(user.fullName, profileEncryptionKey) : "",
+    savedTripCount: 0
   };
 }
 
@@ -184,14 +211,23 @@ function validatePassword(password) {
   }
 }
 
+function normalizeFullName(fullName) {
+  if (typeof fullName !== "string") throw createAuthError(400, "Enter your full name.");
+  const normalizedName = fullName.trim();
+  if (!normalizedName || normalizedName.length > 100) {
+    throw createAuthError(400, "Full name must be between 1 and 100 characters.");
+  }
+  return normalizedName;
+}
+
 function getEmailId(email, key) {
   return createHmac("sha256", key).update(email).digest("hex");
 }
 
-function encryptEmail(email, key) {
+function encryptField(value, key) {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
-  const ciphertext = Buffer.concat([cipher.update(email, "utf8"), cipher.final()]);
+  const ciphertext = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
   return {
     iv: iv.toString("base64url"),
     tag: cipher.getAuthTag().toString("base64url"),
@@ -199,11 +235,11 @@ function encryptEmail(email, key) {
   };
 }
 
-function decryptEmail(encryptedEmail, key) {
-  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(encryptedEmail.iv, "base64url"));
-  decipher.setAuthTag(Buffer.from(encryptedEmail.tag, "base64url"));
+function decryptField(encryptedField, key) {
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(encryptedField.iv, "base64url"));
+  decipher.setAuthTag(Buffer.from(encryptedField.tag, "base64url"));
   return Buffer.concat([
-    decipher.update(Buffer.from(encryptedEmail.ciphertext, "base64url")),
+    decipher.update(Buffer.from(encryptedField.ciphertext, "base64url")),
     decipher.final()
   ]).toString("utf8");
 }

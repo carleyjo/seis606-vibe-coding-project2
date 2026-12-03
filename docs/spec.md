@@ -157,7 +157,7 @@ while logged out.
 4. **Given** incorrect login credentials, **When** the user submits the login form,
    **Then** the application displays an error without signing the user in.
 5. **Given** an authenticated user, **When** the user refreshes the page, **Then**
-   the mock frontend restores the session.
+   the frontend restores the backend session from its HttpOnly cookie.
 6. **Given** an authenticated user, **When** the user logs out, **Then** the session
    is cleared and authenticated navigation is hidden.
 7. **Given** an unauthenticated visitor, **When** they access the profile route,
@@ -250,9 +250,9 @@ while logged out.
 - **FR-020**: The frontend MUST provide logout that clears the active session while retaining the registered account record.
 - **FR-021**: The frontend MUST provide a profile page displaying the authenticated user's full name, email, and saved trip count, with an option to edit the full name.
 - **FR-022**: The frontend MUST restrict the profile route to authenticated users and redirect unauthenticated users to Login. The home and attraction search routes MUST remain available to guests.
-- **FR-023**: The frontend MUST persist the mock authenticated session across page refreshes and restore the current user when the application starts.
+- **FR-023**: The frontend MUST restore the current user from the backend session when the application starts; the session MUST persist across page refreshes using the HttpOnly session cookie.
 - **FR-024**: The frontend MUST show Profile and Logout navigation when a user is authenticated, and Login and Register navigation when no user is authenticated.
-- **FR-025**: The mock authentication service MUST store account records and session state in browser local storage. Passwords MUST NOT be stored as plaintext; the mock service stores a salted password hash. This client-side storage is for demonstration only and MUST NOT be treated as production authentication or server-side authorization.
+- **FR-025**: The frontend MUST use the backend account API for registration, login, logout, session restoration, and profile updates. Passwords MUST NOT be stored or returned as plaintext; the backend stores salted scrypt hashes and account/profile data outside the repository. This local service is for demonstration and MUST NOT be treated as a production identity service.
 - **FR-026**: The frontend MUST allow a user to edit their full name and update the displayed and persisted profile information.
 
 ### Key Entities
@@ -277,7 +277,7 @@ while logged out.
 |---|---|---|
 | Full Name | String | User's display name; editable from the profile page. |
 | Email | String | User's unique account email and login identifier. |
-| Password | String (input) | Registration/login secret; the mock frontend stores only a salted hash, not the plaintext password. |
+| Password | String (input) | Registration/login secret; the backend stores only a salted hash, not the plaintext password. |
 
 ## Success Criteria *(mandatory)*
 
@@ -302,7 +302,7 @@ while logged out.
 - **SC-008**: All invalid registration submissions tested for required fields,
   email format, password length, and password mismatch are rejected with visible
   field-level errors.
-- **SC-009**: Registered users can log in, log out, and retain an active mock session
+- **SC-009**: Registered users can log in, log out, and retain an active backend session
   across a page refresh; logout clears the active session.
 - **SC-010**: 100% of unauthenticated attempts to open the profile route are
   redirected to Login, while guest access to home and attraction search remains
@@ -314,9 +314,8 @@ while logged out.
 
 - Users have internet access; an account is optional for attraction search and
   trip selection.
-- Account registration, login, and session persistence are currently mock frontend
-  features using browser local storage. They do not authenticate users with a
-  backend or secure account data against browser access.
+- Account registration, login, session persistence, and profile updates use the
+  local backend API. This service is not a production identity provider.
 - The total budget applies to attraction admission for the full traveler group, not
   flights, lodging, meals, or local transportation costs
 - A selected date range includes every calendar date from the start date through the
@@ -340,7 +339,7 @@ while logged out.
 | Risk | Likelihood (high/medium/low) | Impact (high/medium/low) | Mitigation | Owner | Status |
 |---|---|---|---|---|---|
 | Data category (Wikivoyage data) | Low | Low | If the data is inaccurate or outdated, find a new source. Add a disclaimer that attraction costs and operating hours may change before the user's visit. | Niamh | Wikivoyage is currently accessible |
-| Data category (user-entered data) | Low (trip inputs and account details) | Medium | Handle trip inputs and account details carefully; account details are stored locally only for the mock frontend, passwords are hashed, and the feature must not be presented as production-secure. |Niamh and Carley | Active |
+| Data category (user-entered data) | Low (trip inputs and account details) | Medium | Account email and profile name are encrypted at rest in the private local application-data directory; passwords use salted scrypt hashes. The local service must not be presented as a production identity provider. |Niamh and Carley | Active |
 | Decisions (the app recommends activities) | Medium | Medium | Add a disclaimer that the app provides suggestions and the final decision to visit is up to the user. | Carley | Not active yet |
 | Failure (the app is unavailable) | Medium | High | Display a message such as “The app is down. Come back later!” and notify the project team through student email (onei7114@stthomas.edu and saeg2148@stthomas.edu). |Niamh and Carley | Not active yet |
 | Agents (spending access) | Low | Low | Agents must not spend money for this app or have access to any bank account or credit card. |Niamh and Carley | Active |
