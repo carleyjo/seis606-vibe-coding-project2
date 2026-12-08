@@ -238,6 +238,18 @@ button:disabled {
   transform: none;
 }
 
+.card button:disabled {
+  cursor: not-allowed;
+  background: #e7ebf3;
+  box-shadow: none;
+  color: #687792;
+  opacity: 1;
+}
+
+.card button:disabled:hover {
+  background: #e7ebf3;
+}
+
 button.secondary {
   background: #edf1ff;
   box-shadow: none;
@@ -299,6 +311,12 @@ button.secondary:hover {
   margin: 0;
   color: #687792;
   line-height: 1.5;
+}
+
+#error-overlay-message a {
+  color: #3555d4;
+  font-weight: 650;
+  text-decoration: underline;
 }
 
 #error-overlay-close {
@@ -619,6 +637,13 @@ button.secondary:hover {
 .muted {
   color: #687792;
   font-size: .9rem;
+}
+
+.disclaimer {
+  margin-top: 1.25rem;
+  color: #687792;
+  font-size: .78rem;
+  text-align: center;
 }
 
 .success {
