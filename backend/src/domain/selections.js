@@ -1,5 +1,14 @@
 export function createSelectionState(budget, selections = []) {
-  return { budget, selections: [...selections], aggregateStatus: "known", knownTotal: 0, remainingBudget: budget };
+  const selected = [...selections];
+  const hasUnknown = selected.some(item => item.pricing.status === "unknown");
+  const knownTotal = selected.reduce((sum, item) => sum + (item.pricing.groupCost ?? 0), 0);
+  return {
+    budget,
+    selections: selected,
+    aggregateStatus: hasUnknown ? "unknown" : "known",
+    knownTotal,
+    remainingBudget: hasUnknown ? null : budget - knownTotal
+  };
 }
 
 export function addSelection(state, attraction) {

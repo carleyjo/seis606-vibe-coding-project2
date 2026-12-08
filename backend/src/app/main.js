@@ -7,6 +7,7 @@ let selectionState = null;
 let currentResults = [];
 let currentUser = null;
 let currentUserId = null;
+let activeSavedTripId = null;
 let tripStore = app.tripStore;
 
 const form = document.querySelector("#search-form");
@@ -174,7 +175,7 @@ function renderSelection() {
   }
   selections.forEach(attraction => {
     const item = document.createElement("li");
-    item.textContent = attraction.name;
+    item.textContent = attraction.city ? `${attraction.name} — ${attraction.city}` : attraction.name;
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "Remove";
@@ -214,6 +215,8 @@ function renderSavedTrips() {
     load.type = "button";
     load.textContent = `Load ${trip.name}`;
     load.addEventListener("click", () => {
+      activeSavedTripId = trip.id;
+      tripName.value = trip.name;
       selectionState = trip.value;
       renderSelection();
       showMessage(`${trip.name} loaded.`, "success");
@@ -223,6 +226,7 @@ function renderSavedTrips() {
     remove.textContent = "Delete";
     remove.addEventListener("click", () => {
       tripStore.deleteNamed(trip.id);
+      if (activeSavedTripId === trip.id) activeSavedTripId = null;
       renderSavedTrips();
       showMessage(`${trip.name} deleted.`, "success");
     });
@@ -270,6 +274,8 @@ function showAccountMessage(text, type = "") {
 
 async function setLoggedInUser(account) {
   const currentSelectionState = selectionState;
+  activeSavedTripId = null;
+  tripName.value = "";
   currentUser = account.email;
   currentUserId = account.id;
   document.querySelector("#email").value = account.email;
@@ -359,7 +365,7 @@ async function runSearch() {
   showMessage("Searching the database and Wikivoyage…");
   try {
     updateCityQuery(input.city);
-    selectionState = app.createSelectionState(input.budget);
+    selectionState = app.createSelectionState(input.budget, selectionState?.selections ?? []);
     const result = await app.search(input);
     currentResults = result.results;
     renderResults();
@@ -414,6 +420,8 @@ logoutButton.addEventListener("click", async () => {
     await logout();
     currentUser = null;
     currentUserId = null;
+    activeSavedTripId = null;
+    tripName.value = "";
     tripStore = app.tripStore;
     selectionState = tripStore.load()
       ?? app.createSelectionState(Number(document.querySelector("#budget").value));
@@ -434,7 +442,10 @@ function saveCurrentTrip(name) {
     showMessage("Add at least one attraction before saving.", "error");
     return false;
   }
-  if (tripStore.saveNamed(name, selectionState)) {
+  const saved = activeSavedTripId
+    ? tripStore.updateNamed(activeSavedTripId, name, selectionState)
+    : tripStore.saveNamed(name, selectionState);
+  if (saved) {
     renderSavedTrips();
     return true;
   } else {
@@ -445,12 +456,14 @@ function saveCurrentTrip(name) {
 
 saveTripButton.addEventListener("click", () => {
   const name = tripName.value.trim();
+  const updatingSavedTrip = Boolean(activeSavedTripId);
   if (!saveCurrentTrip(name)) return;
-  tripName.value = "";
-  showMessage(`${name} saved.`, "success");
+  if (!updatingSavedTrip) tripName.value = "";
+  showMessage(`${name} ${updatingSavedTrip ? "updated" : "saved"}.`, "success");
 });
 
 createNewTripButton.addEventListener("click", () => {
+  activeSavedTripId = null;
   const newSelectionState = app.createSelectionState(Number(document.querySelector("#budget").value));
   const newTripSaved = tripStore.save(newSelectionState);
   selectionState = newSelectionState;

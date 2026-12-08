@@ -51,6 +51,23 @@ test("allows guests to save named trips in browser-local storage", () => {
   assert.equal(alex.listNamed().length, 0);
 });
 
+test("updates a loaded named trip without creating a duplicate", () => {
+  const store = createLocalTripStore(storage(), "alex");
+  const original = { selections: [{ id: "attraction-1" }] };
+  const updated = { selections: [{ id: "attraction-2" }] };
+
+  assert.equal(store.saveNamed("Paris", original), true);
+  const [trip] = store.listNamed();
+
+  assert.equal(store.updateNamed(trip.id, "Paris and Rome", updated), true);
+  assert.deepEqual(store.listNamed(), [{
+    id: trip.id,
+    name: "Paris and Rome",
+    value: updated
+  }]);
+  assert.equal(store.updateNamed("missing-trip", "Missing", updated), false);
+});
+
 test("keeps the saved trip when the active trip is cleared for a new one", () => {
   const store = createLocalTripStore(storage(), "alex");
   const currentTrip = { selections: [{ id: "attraction-1" }] };

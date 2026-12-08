@@ -27,6 +27,7 @@ export async function searchRecommendations(input, client, { today = new Date() 
   const results = pages.map(normalizeAttraction)
     .map(attraction => ({
       ...attraction,
+      city: validation.value.city,
       pricing: calculatePricing(validation.value, attraction.pricing)
     }))
     .filter(attraction => isOpenOnAnySelectedDate(attraction.opening, dates))

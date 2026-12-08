@@ -47,6 +47,7 @@ test("uses SQL attractions before Wikivoyage when the city exists locally", asyn
 
   assert.deepEqual(calls, ["sql"]);
   assert.deepEqual(result.results.map(attraction => attraction.name), ["Local museum"]);
+  assert.equal(result.results[0].city, "Rome");
 });
 
 test("falls back to Wikivoyage when SQL has no matching city", async () => {

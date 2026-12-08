@@ -78,3 +78,18 @@ test("manages known and unknown selections", () => {
   assert.equal(removeSelection(state, "unknown").remainingBudget, 5);
   assert.throws(() => addSelection(createSelectionState(10), { id: "expensive", pricing: { status: "known", groupCost: 11 } }), /exceeds/);
 });
+
+test("rebuilds the selection totals for an existing multi-city trip", () => {
+  const attractions = [
+    { id: "rome-1", city: "Rome", pricing: { status: "known", groupCost: 20 } },
+    { id: "paris-1", city: "Paris", pricing: { status: "known", groupCost: 15 } }
+  ];
+
+  assert.deepEqual(createSelectionState(50, attractions), {
+    budget: 50,
+    selections: attractions,
+    aggregateStatus: "known",
+    knownTotal: 35,
+    remainingBudget: 15
+  });
+});

@@ -48,6 +48,19 @@ export function createLocalTripStore(storage = globalThis.localStorage, username
         return false;
       }
     },
+    updateNamed(id, name, value) {
+      if (!available || !savedTripsKey) return false;
+      try {
+        const trips = readSavedTrips(storage, savedTripsKey);
+        const index = trips.findIndex(trip => trip.id === id);
+        if (index === -1) return false;
+        trips[index] = { ...trips[index], name, value };
+        storage.setItem(savedTripsKey, JSON.stringify(trips));
+        return true;
+      } catch {
+        return false;
+      }
+    },
     listNamed() {
       return !available || !savedTripsKey ? [] : readSavedTrips(storage, savedTripsKey);
     },
