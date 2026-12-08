@@ -89,7 +89,6 @@ TravelBuddy collects the following information:
 | Child Ages | Age of each child traveler; used to apply age-band prices |
 | Car Availability | Indicates whether the traveler has access to a vehicle |
 | Budget | Total attraction budget for the group |
-| Full Name | Name supplied when registering; editable in the profile |
 | Email | Account email used to register and log in |
 | Password | Password supplied at registration and login; stored by the backend as a salted scrypt hash |
 
