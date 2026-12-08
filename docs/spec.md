@@ -340,6 +340,6 @@ while logged out.
 |---|---|---|---|---|---|
 | Data category (Wikivoyage data) | Low | Low | To combate possible inaccuate or out dated info. Add a link to the wikivoyage data and a disclaimer that attraction costs and operating hours may change before the user's visit. | Niamh | Wikivoyage is currently accessible |
 | Data category (user-entered data) | Low (trip inputs and account details) | Medium | Account email and profile name are encrypted at rest in the private local application-data directory; passwords use salted scrypt hashes. The local service must not be presented as a production identity provider. |Niamh and Carley | Active |
-| Decisions (the app recommends activities) | Medium | Medium | Add a disclaimer that the app provides suggestions and the final decision to visit is up to the user. | Carley | Not active yet |
-| Failure (the app is unavailable) | Medium | High | Display a message such as “The app is down. Come back later!”. |Niamh and Carley | Not active yet |
+| Decisions (the app recommends activities) | Medium | Medium | Add a disclaimer that the app provides suggestions and the final decision to visit is up to the user. | Carley | Active|
+| Failure (the app is unavailable) | Medium | High | Display a message such as “The app is down. Come back later!”. |Niamh and Carley | Active |
 | Agents (spending access) | Low | Low | Agents must not spend money for this app or have access to any bank account or credit card. |Niamh and Carley | Active |
