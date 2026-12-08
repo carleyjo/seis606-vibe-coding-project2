@@ -3,7 +3,7 @@
 # TravelBuddy
 
 A budget-aware travel attraction planner that helps travelers discover affordable attractions based on their destination, travel dates, group size, and transportation options. TravelBuddy also provides optional user accounts for managing a basic profile; attraction search remains available to guests.
-
+Link: https://travelbuddy-urn2.onrender.com/
 ## Overview
 
 TravelBuddy is a web application that simplifies trip planning by helping users find attractions that:
