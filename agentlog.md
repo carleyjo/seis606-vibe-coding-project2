@@ -7207,3 +7207,512 @@ On Render’s free tier, the app may take a little while to wake after inactivit
   link to gemini log:https://share.gemini.google/fc2FmNqZwJDx
 
 # Agent Log: front end
+
+11/16/26 - Prompts
+Prompt 1:
+Create a React TypeScript page component called TravelBuddyPage.
+Requirements:
+- Responsive layout using modern CSS
+- Header containing application title "TravelBuddy"
+- Short description explaining the purpose of the application
+- Search section
+- Attraction results section
+- Selected trip plan section
+- Mobile friendly layout
+- Use functional React components and hooks
+- Add placeholder content for each section
+
+Output 1 (took 1 min 5 seconds):
+Created the responsive React TypeScript page:
+
+- `TravelBuddyPage.tsx`
+- `TravelBuddyPage.css`
+
+Includes header, description, search form, placeholder attractions, responsive layout, and interactive selected trip plan with budget totals.
+
+Validation: `git diff --check` passed. No package manifest or test runner exists yet.
+
+11/17/26 - Prompts
+Prompt 1:
+Create a React TypeScript component called TravelSearchForm.
+Fields:
+- Destination City (text input)
+- Start Date (date picker)
+- End Date (date picker)
+- Number of Adults (number input)
+- Number of Children (number input)
+- Total Budget (number input)
+- Car Availability (yes/no radio buttons)
+Requirements:
+- Controlled React form
+- TypeScript interfaces
+- Basic validation
+- Display validation errors below fields
+- Submit button called "Find Attractions"
+Return the completed component.
+
+Output 1 (37s):
+The component is complete and the repository diff passes whitespace validation. I’m renaming the chat to match the current component task, then I’ll return the file locations and usage contract.
+
+Requested chat rename
+Completed with input: {
+  "title": "Create TravelSearchForm",
+  "automatic": true
+}
+
+Created:
+
+- `TravelSearchForm.tsx`
+- `TravelSearchForm.css`
+
+Features include controlled inputs, exported TypeScript interfaces, validation messages, date-range validation, radio buttons, and the “Find Attractions” submit button.
+
+Use it with:
+
+```tsx
+<TravelSearchForm onSubmit={(values) => console.log(values)} />
+```
+
+`git diff --check` passes.
+
+Prompt 2:
+Create a TypeScript interface called TripSearchRequest.
+Fields:
+- city
+- startDate
+- endDate
+- adults
+- children
+- budget
+- hasCar
+Use appropriate data types and include comments explaining each property.
+
+Output 2 (12s):
+The interface is added as a reusable frontend type with ISO date strings, numeric traveler and budget fields, and a boolean car flag. I’m checking the final diff for formatting before returning it.
+
+Ran terminal command: git diff --check; git status --short
+
+Created `TripSearchRequest.ts` with documented properties:
+
+- `city: string`
+- `startDate: string`
+- `endDate: string`
+- `adults: number`
+- `children: number`
+- `budget: number`
+- `hasCar: boolean`
+
+`git diff --check` passes.
+Prompt 3:
+Create a React component called AttractionCard.
+Display:
+- Attraction Name
+- Description
+- Adult Price
+- Child Price
+- Total Cost
+- Open Status
+- Transportation Information
+- Source Attribution
+Include:
+- Add to Plan button
+Use a clean card design suitable for a travel application.
+
+Output 3 (25s):
+The card now calculates total admission cost from adult/child prices and group counts, preserves unknown pricing as “Unavailable,” and disables planning for closed attractions. I’m running the final formatting check.
+
+Ran terminal command: git diff --check; git status --short
+
+Created:
+
+- `AttractionCard.tsx`
+- `AttractionCard.css`
+
+Includes typed props, calculated total cost, open/closed status, transportation, source attribution, responsive styling, and an “Add to Plan” button.
+
+`git diff --check` passes.
+
+Prompt 4: 
+Create a React TypeScript component called AttractionList.
+Requirements:
+- Receive an array of attractions as props
+- Render AttractionCard for each attraction
+- Handle empty state
+- Display "No attractions found" when results are empty
+- Use TypeScript interfaces throughout
+
+Output 4 (16s):
+`AttractionList` now uses a shared typed attraction shape derived from `AttractionCardProps`, renders one card per result, and supports plan actions through a typed callback. I’m checking the final diff formatting.
+
+Ran terminal command: git diff --check; git status --short
+
+Created:
+
+- `AttractionList.tsx`
+- `AttractionList.css`
+
+Features:
+
+- Typed `Attraction` and `AttractionListProps` interfaces
+- Renders `AttractionCard` for each attraction
+- Handles add-to-plan callbacks
+- Displays `No attractions found` for empty results
+- Responsive grid layout
+
+`git diff --check` passes.
+
+Prompt 5: 
+Create a component called BudgetTracker.
+Inputs:
+- Total Budget
+- Current Spending
+Display:
+- Total Budget
+- Money Spent
+- Remaining Budget
+Requirements:
+- Remaining budget should turn red when less than 20% remains
+- Format all values as US currency
+- Responsive layout
+
+Output 5 (13s):
+The tracker computes remaining funds from the two numeric props, formats each value with `Intl.NumberFormat('en-US')`, and applies the red state when less than 20% remains. I’m running the final diff check.
+
+Ran terminal command: git diff --check; git status --short
+
+Created:
+
+- `BudgetTracker.tsx`
+- `BudgetTracker.css`
+
+Includes:
+
+- Typed props for total budget and current spending
+- US currency formatting
+- Remaining budget calculation
+- Red warning state below 20% remaining
+- Responsive layout
+
+`git diff --check` passes.
+Prompt 6: 
+Create a React component called SelectedAttractionsPanel.
+Requirements:
+- Display attractions selected by the user
+- Show attraction name and calculated cost
+- Include Remove button
+- Show total spending
+- Show remaining budget
+Use React props and TypeScript interfaces.
+
+Output 6 (18s):
+The panel is implemented with typed attraction and callback props, empty-state handling, per-item costs, total spending, and remaining-budget calculation. I’m checking the final diff formatting.
+
+Ran terminal command: git diff --check; git status --short
+
+Created:
+
+- `SelectedAttractionsPanel.tsx`
+- `SelectedAttractionsPanel.css`
+
+Includes:
+
+- Typed React props and interfaces
+- Selected attraction names and calculated costs
+- Remove buttons
+- Total spending
+- Remaining budget
+- Empty state
+- Over-budget warning styling
+- Responsive layout
+
+`git diff --check` passes.
+
+Prompt 7: 
+I have a SelectedAttractionsPanel component.
+Create React logic that:
+- Prevents adding duplicate attractions
+- Shows an error message if a duplicate is attempted
+- Uses React state and TypeScript
+- Returns sample implementation code
+
+Output 7 (20s):
+The duplicate guard is now reliable and the example wires the hook into both `AttractionList` and `SelectedAttractionsPanel`. I’m running the final diff check.
+
+Ran terminal command: git diff --check; git status --short
+
+Added:
+
+- `useSelectedAttractions.ts`
+- `SelectedAttractionsExample.tsx`
+
+The implementation:
+
+- Stores selected attractions with React state
+- Prevents duplicates using attraction IDs
+- Displays an error such as `"Museum is already in your trip plan."`
+- Supports removing attractions
+- Integrates with `AttractionList` and `SelectedAttractionsPanel`
+
+`git diff --check` passes.
+
+Prompt 8: 
+Create a TypeScript utility function called calculateAttractionCost.
+Inputs:
+- adultPrice
+- childPrice
+- adults
+- children
+Formula:
+(adultPrice * adults) + (childPrice * children)
+Return total cost.
+Include unit test examples.
+
+Output 8 (12s):
+The utility and four unit-test examples are added. Since this repository still has no package manifest or configured test runner, I’m checking the patch for formatting only.
+
+Ran terminal command: git diff --check; git status --short
+
+Created:
+
+- `calculateAttractionCost.ts`
+- `calculateAttractionCost.test.ts`
+
+Formula implemented:
+
+```ts
+(adultPrice * adults) + (childPrice * children)
+```
+
+Tests cover combined, adult-only, child-only, and free attraction scenarios.
+
+`git diff --check` passes.
+
+Prompt 9: 
+Create a React component called TransportationInfo.
+Display:
+- Bus Information
+- Train Information
+- Additional Transportation Notes
+- Data Source
+Requirements:
+- Show "Information Not Available" when data is missing
+- Accessible design
+- Mobile responsive
+
+Output 9 (14s):
+The component now renders all four transportation fields through semantic `dl`/`dt`/`dd` markup, uses a consistent missing-data fallback, and collapses to a single-column mobile layout. I’m checking the final diff formatting.
+
+Ran terminal command: git diff --check; git status --short
+
+Created:
+
+- `TransportationInfo.tsx`
+- `TransportationInfo.css`
+
+Includes:
+
+- Bus, train, notes, and source fields
+- `"Information Not Available"` fallback
+- Semantic accessible markup
+- Responsive mobile layout
+- TypeScript props interface
+
+`git diff --check` passes.
+
+Prompt 10:
+Create TypeScript mock data for 8 travel attractions.
+Each attraction should include:
+- id
+- name
+- description
+- adultPrice
+- childPrice
+- openDates
+- transportationInfo
+- source
+Return as a typed TypeScript array.
+
+Output 10 (14s):
+The eight typed attraction records are added with ISO-formatted open dates, admission prices, transportation details, and explicit sample-data attribution. I’m checking the final diff formatting.
+
+Ran terminal command: git diff --check; git status --short
+
+Created `mockAttractions.ts`.
+
+Includes:
+
+- `MockAttraction` interface
+- 8 typed attraction records
+- Pricing and open dates
+- Transportation information
+- Source attribution
+
+`git diff --check` passes.
+
+Prompt 11:
+Create a frontend service file called attractionService.ts.
+Requirements:
+- Use fetch API
+- Create function searchAttractions()
+- Accept TripSearchRequest
+- Handle loading states
+- Handle errors
+- Return typed attraction data
+- Use TypeScript throughout
+
+Output 11 (16s):
+The service now posts `TripSearchRequest`, validates the returned attraction shape before exposing it, reports non-2xx responses as errors, and exports `useAttractionSearch()` for loading/error/result state. I’m checking the final diff formatting.
+
+Ran terminal command: git diff --check; git status --short
+
+Created `attractionService.ts`.
+
+Includes:
+
+- `searchAttractions(request: TripSearchRequest)`
+- Fetch `POST` request to `/api/attractions/search`
+- Typed attraction response data
+- Response validation
+- HTTP and parsing error handling
+- `useAttractionSearch()` hook with:
+  - `isLoading`
+  - `error`
+  - `attractions`
+  - `search()`
+  - `clearError()`
+
+`git diff --check` passes.
+
+Prompt 12:
+Create a complete React TypeScript page called TravelBuddyPage.
+Requirements:
+- Include a page title and project description
+- Include a search form with:
+  - destination city
+  - start date
+  - end date
+  - adults
+  - children
+  - budget
+  - car availability
+- Include a results section using mock attraction data
+- Include a selected attractions panel
+- Include a budget summary card
+- Use modern responsive CSS
+- Use React hooks and TypeScript
+- Do not connect to a backend yet
+- Use mock attraction data so the page can be viewed immediately
+
+Output 12 (40s):
+Completed the full page:
+
+- `TravelBuddyPage.tsx`
+- `TravelBuddyPage.css`
+
+Includes:
+
+- Page title and description
+- Complete search form
+- Mock attraction results visible immediately
+- Attraction cards and list
+- Duplicate-safe selected attractions panel
+- Budget tracker
+- Local React state and TypeScript
+- Responsive modern CSS
+- No backend connection
+
+`git diff --check` passes. No package manifest or configured build/test runner exists yet.
+
+11/17/26 - What the agent got wrong
+When I prompted it to create the Vite app it didn’t put the folders/code in the src folder, so the app didn’t work right away. I caught it by trying to open the website on the local host and only seeing the basic starter page. I fixed this error by moving everything under src and changing the App.tsx code. The agent also put the json package in the main folder instead of under frontend so I fixed that as well. 
+
+11/29/26 - Prompts
+Prompt 1:
+Add user account functionality to the TravelBuddy React TypeScript frontend.
+Requirements:
+Create the following structure:
+src/
+  components/auth/
+  pages/
+  context/
+  types/
+  services/
+Features:
+1. User Registration Page
+- Full Name
+- Email
+- Password
+- Confirm Password
+- Form validation
+- Password match validation
+- Display validation errors
+- Modern responsive styling matching the existing TravelBuddy design
+2. User Login Page
+- Email
+- Password
+- Login button
+- Validation
+- Error messages
+- Link to Registration page
+3. User Profile Page
+Display:
+- Full Name
+- Email
+- Saved Trip Count
+- Edit Profile button
+- Logout button
+4. Authentication Context
+Create AuthContext using React Context API.
+Store:
+- current user
+- login()
+- logout()
+- register()
+5. Protected Routes
+Create a ProtectedRoute component that:
+- Redirects unauthenticated users to Login
+- Allows authenticated users to access protected pages
+6. Mock Authentication Service
+Create authService.ts that:
+- Stores users in localStorage
+- Creates accounts
+- Allows login/logout
+- Persists sessions across page refreshes
+7. TypeScript Interfaces
+Create:
+User
+LoginRequest
+RegisterRequest
+8. Navigation
+Add navigation links:
+- Home
+- Login
+- Register
+- Profile
+When logged in:
+- Hide Login/Register
+- Show Profile/Logout
+9. Use React Router
+Set up routes:
+/
+/login
+/register
+/profile
+10. Provide complete code for all files and explain where each file should be created.
+Use TypeScript throughout.
+Follow React best practices.
+Match the existing TravelBuddy styling and color scheme.
+
+Output 1 (4 m 15s):
+Implemented the authentication flow under `frontend/src`:
+
+- **Types and persistence:** `auth.ts`, `authService.ts`
+- **Context:** `AuthContext.tsx`, `auth-context.ts`, `useAuth.ts`
+- **Auth components:** `AuthLayout.tsx`, `ProtectedRoute.tsx`, `SiteNavigation.tsx`
+- **Pages and styling:** `LoginPage.tsx`, `RegisterPage.tsx`, `UserProfilePage.tsx`, `AuthPages.css`
+- **Routing and app styles:** `App.tsx`, `App.css`, `index.css`, `main.tsx`
+- Added React Router in `package.json` and updated `package-lock.json`.
+
+Registration validates fields and matching passwords; login, session persistence, protected profile access, navigation changes, profile editing, and logout are wired. Passwords are hashed before local storage. This is still **mock client-side authentication**, not production-grade security; use a backend auth system for real accounts.
+
+Validation passed: frontend build, lint, and tests (5 tests).
