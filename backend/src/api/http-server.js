@@ -28,6 +28,14 @@ export function createTravelBuddyServer(authStore) {
 async function handleRequest(request, response, authStore) {
   try {
     const url = new URL(request.url, "http://localhost");
+    if (url.pathname === "/api/health") {
+      if (request.method !== "GET") {
+        sendJson(response, 405, { error: "Method not allowed." }, { Allow: "GET" });
+        return;
+      }
+      sendJson(response, 200, { status: "ok" });
+      return;
+    }
     if (url.pathname.startsWith("/api/auth/")) {
       await handleAuthRequest(request, response, url.pathname, authStore);
     } else {

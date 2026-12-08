@@ -313,6 +313,12 @@ button.secondary:hover {
   line-height: 1.5;
 }
 
+#error-overlay-message a {
+  color: #3555d4;
+  font-weight: 650;
+  text-decoration: underline;
+}
+
 #error-overlay-close {
   width: 100%;
   margin-top: 1.25rem;
@@ -631,6 +637,13 @@ button.secondary:hover {
 .muted {
   color: #687792;
   font-size: .9rem;
+}
+
+.disclaimer {
+  margin-top: 1.25rem;
+  color: #687792;
+  font-size: .78rem;
+  text-align: center;
 }
 
 .success {

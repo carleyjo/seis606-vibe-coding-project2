@@ -39,3 +39,15 @@ test("isolates named trips by user", () => {
   assert.equal(alex.deleteNamed(alex.listNamed()[0].id), true);
   assert.equal(alex.listNamed().length, 0);
 });
+
+test("keeps the saved trip when the active trip is cleared for a new one", () => {
+  const store = createLocalTripStore(storage(), "alex");
+  const currentTrip = { selections: [{ id: "attraction-1" }] };
+  const newTrip = { selections: [] };
+
+  assert.equal(store.saveNamed("Paris weekend", currentTrip), true);
+  assert.equal(store.save(newTrip), true);
+
+  assert.deepEqual(store.load(), newTrip);
+  assert.deepEqual(store.listNamed()[0].value, currentTrip);
+});

@@ -6,6 +6,21 @@ import { join } from "node:path";
 import { createTravelBuddyServer } from "../../src/api/http-server.js";
 import { createServerAuthStore } from "../../src/storage/server-auth-store.js";
 
+test("reports server availability from the health endpoint", async t => {
+  const server = createTravelBuddyServer({});
+  server.listen(0, "127.0.0.1");
+  await new Promise((resolve, reject) => {
+    server.once("listening", resolve);
+    server.once("error", reject);
+  });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/health`);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { status: "ok" });
+});
+
 test("registers, restores, logs in, and logs out using an HttpOnly session cookie", async t => {
   const dataDirectory = await mkdtemp(join(tmpdir(), "travelbuddy-auth-api-"));
   t.after(() => rm(dataDirectory, { recursive: true, force: true }));
