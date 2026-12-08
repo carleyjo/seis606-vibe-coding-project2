@@ -201,11 +201,6 @@ function updateAddToTripButtons() {
 }
 
 function renderSavedTrips() {
-  if (!currentUser) {
-    savedTrips.hidden = true;
-    savedTripList.innerHTML = "";
-    return;
-  }
   savedTrips.hidden = false;
   savedTripList.innerHTML = "";
   const trips = tripStore.listNamed();
@@ -245,14 +240,14 @@ function updateAccountUi() {
   );
   accountStatus.textContent = loggedIn
     ? `Logged in as ${currentUser}.`
-    : "Log in or create an account to save your trips.";
+    : "You can save trips on this device without an account, or log in to use account-specific trips.";
   document.querySelector("#email").disabled = loggedIn;
   document.querySelector("#password").disabled = loggedIn;
   if (loggedIn) document.querySelector("#password").value = "";
   accountForm.querySelector('button[type="submit"]').hidden = loggedIn;
   registerButton.hidden = loggedIn;
   logoutButton.hidden = !loggedIn;
-  saveTripControls.hidden = !loggedIn;
+  saveTripControls.hidden = false;
   renderSavedTrips();
 }
 
@@ -485,4 +480,5 @@ if (queryCity) {
   document.querySelector("#city").value = queryCity;
   runSearch();
 }
+
 
