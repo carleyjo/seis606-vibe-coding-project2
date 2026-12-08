@@ -8,7 +8,7 @@ export function createLocalTripStore(storage = globalThis.localStorage, username
     : STORAGE_KEY;
   const savedTripsKey = username
     ? `${SAVED_TRIPS_KEY}:${encodeURIComponent(username)}`
-    : null;
+    : SAVED_TRIPS_KEY;
   return {
     save(value) {
       if (!available) return false;
