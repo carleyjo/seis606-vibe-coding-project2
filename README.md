@@ -189,7 +189,7 @@ travelbuddy/
 ├── docs/
 │   ├── specification.md
 │   ├── contract.md
-│   ├── agent-log.md (complete at the end)
+│   ├── agentlog.md
 │   └── working-agreement.md 
 │
 └── README.md
