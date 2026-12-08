@@ -126,6 +126,7 @@ function renderSelection() {
   budgetRemaining.textContent = hasUnknownCost
     ? "Unknown"
     : `$${(selectionState?.remainingBudget ?? budget).toFixed(2)}`;
+  updateAddToTripButtons();
   if (selections.length === 0) {
     budgetSummary.textContent = `Total spending: $0.00 | Remaining budget: $${budget.toFixed(2)}`;
     return;
@@ -147,6 +148,15 @@ function renderSelection() {
   budgetSummary.textContent = hasUnknownCost
     ? "Total spending: unknown (an attraction has an unknown cost)."
     : `Total spending: $${selectionState.knownTotal.toFixed(2)} | Remaining budget: $${selectionState.remainingBudget.toFixed(2)}`;
+}
+
+function updateAddToTripButtons() {
+  const selectedIds = new Set((selectionState?.selections ?? []).map(attraction => attraction.id));
+  results.querySelectorAll("button[data-attraction-id]").forEach(button => {
+    const isSelected = selectedIds.has(button.dataset.attractionId);
+    button.disabled = isSelected;
+    button.textContent = isSelected ? "Added to trip" : "Add to trip";
+  });
 }
 
 function renderSavedTrips() {
@@ -273,6 +283,7 @@ function renderResults() {
     if (disclaimer.textContent) card.append(disclaimer);
     const button = document.createElement("button");
     button.type = "button";
+    button.dataset.attractionId = attraction.id;
     button.textContent = "Add to trip";
     button.addEventListener("click", () => {
       try {
@@ -287,6 +298,7 @@ function renderResults() {
     card.append(button);
     results.append(card);
   });
+  updateAddToTripButtons();
 }
 
 function createLabeledText(label, value, className = "") {

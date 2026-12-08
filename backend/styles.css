@@ -238,6 +238,18 @@ button:disabled {
   transform: none;
 }
 
+.card button:disabled {
+  cursor: not-allowed;
+  background: #e7ebf3;
+  box-shadow: none;
+  color: #687792;
+  opacity: 1;
+}
+
+.card button:disabled:hover {
+  background: #e7ebf3;
+}
+
 button.secondary {
   background: #edf1ff;
   box-shadow: none;
