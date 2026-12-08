@@ -36,6 +36,17 @@ const savedTrips = document.querySelector("#saved-trips");
 const savedTripList = document.querySelector("#saved-trip-list");
 const tripName = document.querySelector("#trip-name");
 const saveTripButton = document.querySelector("#save-trip-button");
+const createNewTripButton = document.querySelector("#create-new-trip-button");
+const startDateInput = document.querySelector("#start-date");
+const endDateInput = document.querySelector("#end-date");
+const now = new Date();
+const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+const serviceDownMessage = "Travel Buddy is down. Come back later!";
+let serviceUnavailable = false;
+let healthCheckInProgress = false;
+
+if (!startDateInput.value) startDateInput.value = today;
+if (!endDateInput.value) endDateInput.value = today;
 
 function getInput() {
   return {
@@ -62,15 +73,11 @@ function showErrorOverlay(text) {
 }
 
 function showNoResultsMessage(city) {
-  message.textContent = "Wiki Voyage data unclear. Learn more about your city here: ";
-  const link = document.createElement("a");
-  link.href = getCityWikiVoyageUrl(city);
-  link.target = "_blank";
-  link.rel = "noreferrer";
-  link.textContent = city.trim();
-  message.append(link);
+  const prompt = "Wiki Voyage data unclear. Learn more about your city here:";
+  message.replaceChildren(prompt, " ", createCityWikiVoyageLink(city));
   message.className = "error";
-  showErrorOverlay(message.textContent);
+  showErrorOverlay(prompt);
+  errorOverlayMessage.append(" ", createCityWikiVoyageLink(city));
 }
 
 errorOverlayCloseButton.addEventListener("click", () => errorOverlay.close());
@@ -79,19 +86,60 @@ errorOverlay.addEventListener("click", event => {
   if (event.target === errorOverlay) errorOverlay.close();
 });
 
+function updateServiceAvailability(available) {
+  if (!available) {
+    if (!serviceUnavailable) showErrorOverlay(serviceDownMessage);
+    serviceUnavailable = true;
+    return;
+  }
+  if (!serviceUnavailable) return;
+  serviceUnavailable = false;
+  if (errorOverlay.open && errorOverlayMessage.textContent === serviceDownMessage) {
+    errorOverlay.close();
+  }
+}
+
+async function checkServiceAvailability() {
+  if (healthCheckInProgress) return;
+  healthCheckInProgress = true;
+  const controller = new globalThis.AbortController();
+  const timeout = globalThis.setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch("/api/health", {
+      cache: "no-store",
+      signal: controller.signal
+    });
+    updateServiceAvailability(response.status < 500);
+  } catch {
+    updateServiceAvailability(false);
+  } finally {
+    globalThis.clearTimeout(timeout);
+    healthCheckInProgress = false;
+  }
+}
+
+void checkServiceAvailability();
+globalThis.setInterval(() => {
+  void checkServiceAvailability();
+}, 30_000);
+
 function getCityWikiVoyageUrl(city) {
   return `https://en.wikivoyage.org/wiki/${encodeURIComponent(city.trim().replace(/\s+/g, "_"))}`;
 }
 
-function showCityWikiVoyageLink(city) {
-  const cityHelp = document.querySelector("#city-help");
-  cityHelp.textContent = "Learn more about your city here: ";
+function createCityWikiVoyageLink(city) {
   const link = document.createElement("a");
   link.href = getCityWikiVoyageUrl(city);
   link.target = "_blank";
   link.rel = "noreferrer";
   link.textContent = city.trim();
-  cityHelp.append(link);
+  return link;
+}
+
+function showCityWikiVoyageLink(city) {
+  const cityHelp = document.querySelector("#city-help");
+  cityHelp.textContent = "Learn more about your city here: ";
+  cityHelp.append(createCityWikiVoyageLink(city));
 }
 
 function updateCityQuery(city) {
@@ -119,6 +167,7 @@ function renderSelection() {
   budgetRemaining.textContent = hasUnknownCost
     ? "Unknown"
     : `$${(selectionState?.remainingBudget ?? budget).toFixed(2)}`;
+  updateAddToTripButtons();
   if (selections.length === 0) {
     budgetSummary.textContent = `Total spending: $0.00 | Remaining budget: $${budget.toFixed(2)}`;
     return;
@@ -140,6 +189,15 @@ function renderSelection() {
   budgetSummary.textContent = hasUnknownCost
     ? "Total spending: unknown (an attraction has an unknown cost)."
     : `Total spending: $${selectionState.knownTotal.toFixed(2)} | Remaining budget: $${selectionState.remainingBudget.toFixed(2)}`;
+}
+
+function updateAddToTripButtons() {
+  const selectedIds = new Set((selectionState?.selections ?? []).map(attraction => attraction.id));
+  results.querySelectorAll("button[data-attraction-id]").forEach(button => {
+    const isSelected = selectedIds.has(button.dataset.attractionId);
+    button.disabled = isSelected;
+    button.textContent = isSelected ? "Added to trip" : "Add to trip";
+  });
 }
 
 function renderSavedTrips() {
@@ -216,12 +274,17 @@ function showAccountMessage(text, type = "") {
 }
 
 async function setLoggedInUser(account) {
+  const currentSelectionState = selectionState;
   currentUser = account.email;
   currentUserId = account.id;
   document.querySelector("#email").value = account.email;
   document.querySelector("#password").value = "";
   tripStore = createLocalTripStore(localStorage, currentUserId);
-  selectionState = tripStore.load();
+  const savedSelectionState = tripStore.load();
+  selectionState = savedSelectionState
+    ?? currentSelectionState
+    ?? app.createSelectionState(Number(document.querySelector("#budget").value));
+  if (!savedSelectionState) tripStore.save(selectionState);
   updateAccountUi();
   renderSelection();
 }
@@ -266,6 +329,7 @@ function renderResults() {
     if (disclaimer.textContent) card.append(disclaimer);
     const button = document.createElement("button");
     button.type = "button";
+    button.dataset.attractionId = attraction.id;
     button.textContent = "Add to trip";
     button.addEventListener("click", () => {
       try {
@@ -280,6 +344,7 @@ function renderResults() {
     card.append(button);
     results.append(card);
   });
+  updateAddToTripButtons();
 }
 
 function createLabeledText(label, value, className = "") {
@@ -355,7 +420,8 @@ logoutButton.addEventListener("click", async () => {
     currentUser = null;
     currentUserId = null;
     tripStore = app.tripStore;
-    selectionState = tripStore.load();
+    selectionState = tripStore.load()
+      ?? app.createSelectionState(Number(document.querySelector("#budget").value));
     renderSelection();
     updateAccountUi();
     showAccountMessage("You have been logged out.", "success");
@@ -364,23 +430,42 @@ logoutButton.addEventListener("click", async () => {
   }
 });
 
-saveTripButton.addEventListener("click", () => {
-  const name = tripName.value.trim();
+function saveCurrentTrip(name) {
   if (!name) {
     showMessage("Enter a name for this trip.", "error");
-    return;
+    return false;
   }
   if (!selectionState || selectionState.selections.length === 0) {
     showMessage("Add at least one attraction before saving.", "error");
-    return;
+    return false;
   }
   if (tripStore.saveNamed(name, selectionState)) {
-    tripName.value = "";
     renderSavedTrips();
-    showMessage(`${name} saved.`, "success");
+    return true;
   } else {
     showMessage("This trip could not be saved.", "error");
+    return false;
   }
+}
+
+saveTripButton.addEventListener("click", () => {
+  const name = tripName.value.trim();
+  if (!saveCurrentTrip(name)) return;
+  tripName.value = "";
+  showMessage(`${name} saved.`, "success");
+});
+
+createNewTripButton.addEventListener("click", () => {
+  const newSelectionState = app.createSelectionState(Number(document.querySelector("#budget").value));
+  const newTripSaved = tripStore.save(newSelectionState);
+  selectionState = newSelectionState;
+  tripName.value = "";
+  renderSelection();
+  if (!newTripSaved) {
+    showMessage("New trip created, but it could not be saved in browser storage.", "error");
+    return;
+  }
+  showMessage("New trip created.", "success");
 });
 
 form.addEventListener("submit", event => {
@@ -400,3 +485,4 @@ if (queryCity) {
   document.querySelector("#city").value = queryCity;
   runSearch();
 }
+
