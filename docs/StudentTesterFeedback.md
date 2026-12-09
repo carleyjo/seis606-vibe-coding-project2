@@ -10,3 +10,4 @@
 | It would be helpful if, after adding an attraction, the “Add to trip” button changed to say “Added” or something similar. | Matthew Baxter | Fixed | Makes it much easier for users to see what is already added. | `main.js` and `styles.css` |
 | Changing the number of adults changed the number of attractions that came back. | Matthew Baxter | Deferred | Additional travelers increase attraction costs, which can exceed the budget. | — |
 | When using the budget control, if the fourth decimal place is zero, it does not appear. | Uchenna Obidiegwu | Fixed | The budget now uses whole numbers only. | `index.html` |
+| Add images and links to booking. | Anh Nguyen | Deferred | This would be a good feature, but it is out of scope. | - |
